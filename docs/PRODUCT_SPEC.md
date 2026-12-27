@@ -24,12 +24,12 @@ Saving a project and exporting a video are separate actions. The recording and i
 
 ## Editor
 
-- **Top bar:** logo, project name, a menubar (File, Edit, Insert, View, Playback, Tools, Help), save status, undo/redo, Ctrl+K palette, Export, and the theme toggle.
+- **Top bar:** logo, project name, a menubar (File, Edit, Insert, View, Playback, Tools, Help), save status, Export, and the theme toggle. The command palette opens with Ctrl+K or from Tools.
 - **Preview:** transport (volume, frame step, play, time, scrub, speed, loop, fullscreen).
 - **Icon rail and inspector:**
   - **Style:** presets, stage, canvas, background, frame, cursor, effects, sounds.
   - **Zoom:** Segment and Global scopes.
-  - **Segment**, **Crop**, **Clip**, **Camera**, **Export**, **Help**.
+  - **Segment**, **Crop**, **Clip**, **Camera**, **Help**.
 - **Timeline:** add-segment menu, split/delete/undo/regenerate, smart trim, timeline zoom (Ctrl + wheel), numbered tracks, filmstrip and trim handles.
 - **Themes:** light and dark.
 

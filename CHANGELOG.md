@@ -2,13 +2,12 @@
 
 ## Unreleased (0.7.x)
 
+- **New design:** the extension, web editor and landing site are rebuilt on shadcn/ui Base UI (base-nova) with neutral colors and Geist. The editor is edge to edge with a fixed track-label column, the inspector is a flat property list, the library is denser and gains a list view, and the recorder fits on one panel. The font switcher is gone. See [DESIGN](docs/DESIGN.md).
 - **Web editor and video import:** the library and editor also run at https://lensprout.myudak.com/editor/. "Import video" (button or drag and drop, MP4, WebM or MOV) brings your own video into the library, in the extension too. Imported videos have no automatic zooms. The site moved to https://lensprout.myudak.com.
 - **Privacy policy** page on the landing site (`/privacy/`). The site is deployed on Vercel at https://lensprout-mu.vercel.app.
 - **Store packaging:** the release manifest no longer requests `tabCapture` (only the browser tests' tab mode uses it). `npm run zip` omits the manifest `key` (the Chrome Web Store assigns the ID), test files and the local wallpaper pack. The package is renamed `lensprout`.
 - **Wallpaper backgrounds:** an optional local pack built from your own images by `scripts/build-wallpapers.py`. It is used by preview, MP4, GIF and the 3D stage, and is never part of a release zip.
-- **Inspector:** consistent spacing, round segmented controls that shrink in narrow panels, and the zoom time range on one line.
 - **Animated theme toggle** (Magic UI) with a View Transitions reveal; reduced motion switches instantly.
-- **Library:** large 16:9 cards with a hover menu; selected toggles keep their contrast in dark mode; shadcn-style scrollbars everywhere.
 - **Landing site and blog** (`landing/`).
 - **Cleanup:** removed unused components and code, and TypeScript now rejects unused locals and parameters.
 

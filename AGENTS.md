@@ -6,7 +6,7 @@ Lensprout is a Chrome (Manifest V3) screen recorder with automatic zoom and a lo
 
 - `extension/`: the extension (WXT, React 19, TypeScript, Tailwind v4, shadcn/ui on Base UI, Mediabunny). See [extension/README.md](extension/README.md).
 - `landing/`: the marketing site and blog (Astro, static output). See [landing/README.md](landing/README.md).
-- `docs/`: [PRODUCT_SPEC](docs/PRODUCT_SPEC.md) (scope and acceptance), [ARCHITECTURE](docs/ARCHITECTURE.md) (modules and contracts) and [DECISIONS](docs/DECISIONS.md) (why).
+- `docs/`: [PRODUCT_SPEC](docs/PRODUCT_SPEC.md) (scope and acceptance), [ARCHITECTURE](docs/ARCHITECTURE.md) (modules and contracts), [DESIGN](docs/DESIGN.md) (visual system and copy rules) and [DECISIONS](docs/DECISIONS.md) (why).
 - `scripts/check-docs.py`: checks that local Markdown links resolve.
 
 ## Commands
@@ -27,7 +27,8 @@ From `landing/`: `npm ci`, `npm run dev`, `npm run build`.
 ## Conventions
 
 - **Code:** strict TypeScript with no unused locals or parameters, and Prettier formatting. Match the style of the surrounding code.
-- **UI components:** vendored into `src/components/ui/` (shadcn base-maia via `scripts/shadcn-add.mjs`, plus Magic UI). Record any local change in `registry.json`. Icons go through `src/components/app/icons.tsx` (Hugeicons).
+- **UI:** follow [DESIGN](docs/DESIGN.md) in the extension and on the landing site.
+- **UI components:** vendored into `src/components/ui/` (shadcn base-nova via `scripts/shadcn-add.mjs`, plus Magic UI). Record any local change in `registry.json`. Icons go through `src/components/app/icons.tsx` (Hugeicons).
 - **Stable identifiers:**
   - The IndexedDB name stays `zoom-recorder`, so existing recordings survive.
   - The manifest `key` is only in unpacked builds; release zips omit it.

@@ -51,7 +51,7 @@ Recorder and editor are normal extension pages. There is no Chrome offscreen doc
 The same library and editor also run as a website at https://lensprout.myudak.com/editor/. The landing build (`landing/scripts/build-editor.mjs`) runs `npm run build:web` in `extension/` and copies `dist-web/` to `landing/dist/editor/`.
 
 - **What differs** is confined to `src/platform.ts` (`IS_EXTENSION` is true on `chrome-extension:` pages and their workers):
-  - theme, font and style presets use `localStorage` (prefix `lensprout:`) instead of `chrome.storage.local`, with change events across tabs;
+  - theme and style presets use `localStorage` (prefix `lensprout:`) instead of `chrome.storage.local`, with change events across tabs;
   - there is no recording session, update notice or wallpaper pack (the web build has `publicDir` off, so the Apple and Microsoft images can never ship).
 - **Storage** is the site's own IndexedDB (`zoom-recorder`) and OPFS, separate from the extension's. Nothing is uploaded.
 - **Videos come from disk:** "Import video" (button or drag and drop) copies the file into OPFS, checks that WebCodecs can decode it, and creates the recording and project. It also works in the extension library.
@@ -88,15 +88,16 @@ A 30-minute wall-clock guard stops the recording.
 
 **UI stack:**
 
-- shadcn/ui Base UI components in the **base-maia** style live in `src/components/ui/`. They are fetched by `scripts/shadcn-add.mjs` (icon placeholders → Hugeicons, imports → `@/src`); local patches are listed in `registry.json`.
+- shadcn/ui Base UI components in the **base-nova** style live in `src/components/ui/`. They are fetched by `scripts/shadcn-add.mjs` (icon placeholders → Hugeicons, imports → `@/src`); local patches are listed in `registry.json`.
 - Variants and keyframes come from `src/ui/shadcn-tailwind.css` (vendored).
 - App helpers in `src/components/app/app.tsx`:
   - `Choice` (Select), `TileGroup` (ToggleGroup grid), `ColorPicker` (Popover);
   - `RailButton`, `Segmented`, `SwitchRow`, `FieldRow`, `NumberField`.
 - Icons come from `src/components/app/icons.tsx`. Brand pieces are in `src/components/brand/`.
-- The theme provider also persists the font (`data-font`).
+- Inspector panels live in `src/ui/panels/` and are re-exported by `src/ui/panels.tsx`.
+- Visual rules are in [DESIGN](DESIGN.md). Fonts are Geist and Geist Mono; there is no font switcher.
 
-**Editor shell.** The header holds the logo, breadcrumb, project name and `EditorMenubar` (File/Edit/Insert/View/Playback/Tools/Help, the same actions as the palette), then save state, undo/redo, the palette, Export and the theme. A labelled rail sits beside the inspector.
+**Editor shell.** The header holds the logo, breadcrumb, project name and `EditorMenubar` (File/Edit/Insert/View/Playback/Tools/Help, the same actions as the palette), then save state, Export and the theme. The palette opens from Tools or Ctrl+K, and undo/redo sit in the timeline toolbar. A labelled rail sits beside the inspector.
 
 **Export formats.** `ExportRequest.gif` selects `runGif`. Both paths share `forwardReader` (forward-only decoded frames, drawn into a canvas) for the source and the webcam.
 
@@ -212,8 +213,6 @@ The current frame size comes from a detached video element on the stream. The mo
 ## UI layer (v0.4.0; superseded by v0.7.0 above)
 
 - **Stack:** React 19 + Tailwind v4 (`@tailwindcss/vite`), with shadcn-style components from uiable's **free** registry on Base UI, lucide icons, sonner toasts, a cmdk command palette and react-resizable-panels.
-- **`components.json`** documents aliases (`@/src/components/ui`, `@/src/lib/utils`) and the `@uiable` registry URL.
-- **Adding a component:** `node scripts/uiable-add.mjs <item>`. It resolves registry dependencies, rewrites imports, rejects Pro items and updates `src/components/ui/uiable-registry.json`. Install any npm dependencies it prints with exact versions, then re-apply the ledger's `localChanges` if a patched file was overwritten.
 - **Tokens** live in `src/ui/globals.css`:
   - `:root` and `.dark` shadcn names, plus `--seg-*`, `--stage` and `--trim`;
   - `@custom-variant` for `dark`, `data-horizontal` and `data-vertical`;
@@ -221,7 +220,7 @@ The current frame size comes from a detached video element on the stream. The mo
   The rendered video never uses UI tokens; its colors are project data.
 - **App components** (`src/components/app/app.tsx`): `AppProviders` (theme, tooltips, toaster), `AppHeader` (brand, breadcrumb, actions, theme toggle, `UpdateNotice`), `IconAction` (icon button + tooltip + shortcut), `Segmented` (ToggleGroup), `SwitchRow`, `FieldRow`, `NumberField`.
 - **Theme** (`src/ui/theme.tsx`): light, dark or system, stored in `chrome.storage.local`, which keeps the recorder and editor in sync. The header toggle is the vendored Magic UI `AnimatedThemeToggler` (View Transitions reveal, plain switch under reduced motion; D70).
-- **Inspector layout:** each panel's content starts below the header with 16 px padding. `Inspector` is a bordered accordion card; `Section` rows and always-visible `Block` rows share a 16 px inset and dividers. `Segmented` pills shrink and truncate so narrow inspectors never scroll sideways.
+- **Inspector layout:** a flat list of `Section` groups with full-width separators and 32 px rows (label left, control right). See [DESIGN](DESIGN.md).
 - **Editor layout:**
   - a vertical `ResizablePanelGroup` (workspace / timeline);
   - inside the workspace, a horizontal group (preview / collapsible inspector);
