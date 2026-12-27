@@ -1,6 +1,6 @@
 ---
 title: 'Best auto-zoom screen recorders in 2026, compared'
-description: 'Cursorful, Screen Studio, OpenScreen and Lensprout side by side: platforms, prices, licenses, auto zoom, webcam, export and sharing, with sources.'
+description: 'Compare platforms, pricing and sharing for four auto-zoom recorders.'
 pubDate: 2026-10-18
 kind: comparison
 tags: [roundup, auto zoom, screen recorder]
@@ -15,11 +15,11 @@ sources:
     url: 'https://github.com/siddharthvaddem/openscreen'
 ---
 
-Automatic zoom changed how product demos look. Instead of a full-screen capture where viewers hunt for the mouse, the video moves in on each click. Here are four tools that do it, compared on the things that usually decide the choice: your platform, your budget, and whether your recordings leave your machine.
+For a web app demo, all four recorders can zoom in on your activity. If you switch from a browser to a desktop app halfway through, the choice narrows. Lensprout can record the whole screen, but you’ll need to place zooms in the desktop app by hand.
 
-Yes, Lensprout is our tool. We have tried to describe the others fairly, from their own sites, as they were on 18 October 2026. Each product changes often, so follow the source links before you decide.
+We make Lensprout. We checked the other three products against their own sites on 18 October 2026. See the [sources](#sources) for current plans and prices.
 
-## At a glance
+## Recording and export features
 
 | Feature | Lensprout | Cursorful | Screen Studio | OpenScreen |
 | --- | --- | --- | --- | --- |
@@ -34,33 +34,28 @@ Yes, Lensprout is our tool. We have tried to describe the others fairly, from th
 
 ## Lensprout
 
-A Chrome extension that records your screen or a window through Chrome's picker, and turns clicks and typing on web pages into editable zooms. Everything happens on your device, every feature is free for everyone, and the code is MIT licensed. Extras include smart trim, a 3D stage with device frames, generated click and key sounds, presets, and vertical 9:16 fill. It does not have captions, share links or cursor smoothing, and its auto zoom only sees web pages in Chrome. It's available on the [Chrome Web Store](https://chromewebstore.google.com/detail/lensprout/eoikohnhcikanpomopphklcicidmlkaj).
+[Lensprout](https://chromewebstore.google.com/detail/lensprout/eoikohnhcikanpomopphklcicidmlkaj) records a screen or window through Chrome’s picker. On supported web pages it turns clicks and typing into editable zooms. You can use smart trim to shorten pauses, add click and key sounds, put the recording in a device frame on a 3D stage or fill a vertical 9:16 frame. Presets let you reuse those styles.
 
-**Best for:** web app demos, people who can't upload recordings, and anyone who wants a free tool they can inspect.
+All features are free, including for commercial work. The MIT license lets you inspect and modify the code. Recording and editing stay on your device. Lensprout has no captions, hosted links or cursor smoothing.
 
 ## Cursorful
 
-A Chrome extension (Chrome, Edge, Brave) with desktop apps for Mac and Windows on its Pro plan. Its site lists on-device captions, microphone denoising, automatic cropping and hiding the browser frame, with optional cloud links. The free plan is for non-commercial use; Pro adds commercial use, mic and camera, 4K and the desktop apps.
+Cursorful runs in Chrome, Edge and Brave. Its site lists on-device captions, microphone denoising, automatic cropping, an option to hide the browser frame and optional cloud links.
 
-**Best for:** teams who want both a browser and a desktop recorder, with captions and links. [Full comparison](/blog/lensprout-vs-cursorful/).
+The free plan covers non-commercial use. Pro adds commercial use, microphone and camera recording, 4K and desktop apps for Mac and Windows. [Compare Lensprout and Cursorful](/blog/lensprout-vs-cursorful/).
 
 ## Screen Studio
 
-A polished macOS app with cursor smoothing, webcam background removal, microphone noise reduction, MP4 up to 4K at 60 fps, GIFs, and hosted share links. It is macOS only, and its pricing is a subscription.
-
-**Best for:** Mac users who record native apps and want the most polished result. [Full comparison](/blog/lensprout-vs-screen-studio/).
+Screen Studio runs only on macOS and requires a subscription. For demos of native Mac apps, it offers cursor smoothing, webcam background removal and microphone noise reduction. You can export MP4 up to 4K at 60 fps, make GIFs or send hosted links. [Compare Lensprout and Screen Studio](/blog/lensprout-vs-screen-studio/).
 
 ## OpenScreen
 
-An MIT-licensed Electron app for macOS, Windows and Linux with auto or manual zooms, webcam, microphone and system audio, and MP4 or GIF export. Its README now says it is archived and no longer maintained.
+OpenScreen is an MIT-licensed Electron app for macOS, Windows and Linux. It supports automatic and manual zooms, webcam, microphone and system audio, and MP4 and GIF export. Like Lensprout, it has no cloud features.
 
-**Best for:** tinkerers who want a desktop recorder to fork. [Full comparison](/blog/lensprout-vs-openscreen/).
+The README says the project is archived and no longer maintained. You can still fork it if you want to maintain a desktop recorder yourself. [Compare Lensprout and OpenScreen](/blog/lensprout-vs-openscreen/).
 
-## How to choose
+## Choosing a recorder
 
-1. **Which apps do you record?** Only websites: any of them works, and a browser extension is the lightest option. Native apps: you need a desktop app (Screen Studio, OpenScreen, or Cursorful's Pro apps).
-2. **What computer?** Screen Studio is Mac only. The others run on more systems.
-3. **Can recordings leave your machine?** If not, pick a tool that renders locally and turn off any cloud features. Lensprout and OpenScreen have none.
-4. **Budget and license?** Lensprout and OpenScreen are free and MIT licensed. Cursorful's free plan excludes commercial work. Screen Studio is a subscription.
+For automatic zoom in native apps, look at Screen Studio, OpenScreen or Cursorful’s Pro desktop apps. If your work must stay on your computer, check where the recorder renders video and disable any optional cloud features. For commercial work on a free license, the two MIT projects are Lensprout and OpenScreen.
 
-New to auto zoom? Start with our guide to [recording your screen in Chrome with automatic zoom](/blog/record-screen-chrome-automatic-zoom/).
+For a browser walkthrough, see [how to record your screen in Chrome with automatic zoom](/blog/record-screen-chrome-automatic-zoom/).

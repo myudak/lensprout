@@ -11,20 +11,23 @@
     "typecheck": "astro check",
     "favicon": "node scripts/build-favicon.ts",
     "check": "node scripts/check.mjs",
-    "og": "node scripts/build-og.mjs",
-    "stage-shot": "node scripts/build-stage-shot.mjs"
+    "og": "node scripts/build-og.mjs"
   },
   "dependencies": {
     "@astrojs/react": "7.1.0",
     "@astrojs/rss": "4.0.19",
     "@astrojs/sitemap": "3.7.4",
-    "@fontsource/fredoka": "5.3.0",
-    "@fontsource/nunito": "5.3.0",
+    "@base-ui/react": "1.9.0",
+    "@fontsource-variable/geist": "6.0.0",
+    "@fontsource-variable/geist-mono": "6.0.0",
     "@hugeicons/core-free-icons": "4.3.5",
     "@hugeicons/react": "1.1.10",
     "astro": "7.4.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "tailwind-merge": "3.7.0"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.10",

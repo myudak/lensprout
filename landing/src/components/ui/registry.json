@@ -1,0 +1,28 @@
+{
+  "license": "MIT (shadcn/ui, Copyright (c) 2023 shadcn)",
+  "style": "base-nova",
+  "items": {
+    "accordion": {
+      "source": "https://ui.shadcn.com/r/styles/base-nova/accordion.json",
+      "files": ["src/components/ui/accordion.tsx"]
+    },
+    "button": {
+      "source": "https://ui.shadcn.com/r/styles/base-nova/button.json",
+      "files": ["src/components/ui/button.tsx"]
+    },
+    "separator": {
+      "source": "https://ui.shadcn.com/r/styles/base-nova/separator.json",
+      "files": ["src/components/ui/separator.tsx"]
+    },
+    "table": {
+      "source": "https://ui.shadcn.com/r/styles/base-nova/table.json",
+      "files": ["src/components/ui/table.tsx"]
+    }
+  },
+  "localChanges": {
+    "all": "Use local cn, remove use client, and resolve placeholders through components/app/icons.tsx.",
+    "button": "Use color feedback without displacement and give large actions a 40px target.",
+    "accordion": "Use 16px questions with larger targets, muted answers and instant disclosure.",
+    "table": "Wrap cells on narrow screens and align row headers at the top."
+  }
+}

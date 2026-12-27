@@ -1,6 +1,6 @@
 ---
 title: 'Lensprout vs Screen Studio: Chrome extension or Mac app?'
-description: 'Screen Studio is a polished macOS app; Lensprout is a free Chrome extension. Compare platforms, auto zoom, webcam, export, sharing and price.'
+description: 'Compare cursor tracking, webcam layouts, export options and price.'
 pubDate: 2026-10-18
 kind: comparison
 tags: [screen studio, macos, auto zoom]
@@ -11,16 +11,11 @@ sources:
     url: 'https://screen.studio/'
 ---
 
-Screen Studio helped popularize the auto-zoom screen recording: you record, and the video glides toward whatever you click, with a smooth cursor and a nice background. Lensprout brings a similar idea to a Chrome extension. They are built for different setups, so the right choice depends mostly on your computer and what you record.
+If you’re recording Xcode, a terminal or Figma’s desktop app on a Mac, Screen Studio can follow the pointer across those apps. Lensprout records a screen or window through Chrome, with automatic zoom on supported web pages and manual zoom elsewhere.
 
-Facts about Screen Studio below come from its website as it was on 18 October 2026. Check [screen.studio](https://screen.studio/) for current details.
+We checked [Screen Studio’s website](https://screen.studio/) on 18 October 2026. It lists macOS support and says there are no near-term plans for Windows. Lensprout runs in desktop Chrome, including on Windows and Linux.
 
-## The short version
-
-- **Pick Screen Studio** if you are on a Mac, record native apps as well as websites, and want polish such as cursor smoothing, webcam background removal and shareable links.
-- **Pick Lensprout** if you are on Windows or Linux, mostly record web apps, or want a free and open source tool.
-
-## Side by side
+## Recording, export and price
 
 | Feature | Lensprout | Screen Studio |
 | --- | --- | --- |
@@ -34,33 +29,18 @@ Facts about Screen Studio below come from its website as it was on 18 October 20
 | Shareable links | No | Yes |
 | Price | Free, MIT open source | $9 a month billed yearly, or $29 month to month |
 
-## Where they really differ
+## Cursor, webcam and audio
 
-### The platform
+Screen Studio can smooth cursor movement, remove a webcam background and process narration in podcast mode. It also offers hosted links for sharing a recording.
 
-Screen Studio is a native Mac app, and its site says there are no near-term plans for Windows. Lensprout runs wherever desktop Chrome runs. That is the biggest deciding factor for many people: if you are not on a Mac, Screen Studio isn't an option.
+Lensprout keeps the recorded cursor visible. You can highlight it, animate clicks and add click or key sounds. On the timeline, you can switch webcam layouts for part of a demo and review smart trim suggestions for pauses. A 3D stage supports device frames, and presets let you reuse a style.
 
-### What the zoom can see
+## Vertical video
 
-A native app can follow your pointer across the whole desktop. A browser extension can only see pointer and keyboard activity inside web pages in Chrome. Lensprout can still record a whole screen or a window through Chrome's picker, but automatic zoom only follows activity on web pages; elsewhere you place zooms by hand in the editor. If your demos live in Figma's desktop app, Xcode or a terminal, Screen Studio's approach fits better.
+Screen Studio offers 16:9, 1:1 and 9:16 output and a preview of social media overlays. In Lensprout, fill and follow crops a wide recording to 9:16 and pans to keep the recorded cursor in view. See [how to make a vertical video](/blog/vertical-9-16-video-from-screen-recording/).
 
-### Polish versus ownership
+## License and sharing
 
-Screen Studio has features Lensprout does not: cursor smoothing, webcam background removal, a podcast audio mode and hosted share links. Lensprout's strengths are elsewhere:
+Screen Studio requires a subscription. [Lensprout on the Chrome Web Store](https://chromewebstore.google.com/detail/lensprout/eoikohnhcikanpomopphklcicidmlkaj) is free for personal and commercial use. Its MIT license lets you inspect and change the code. Lensprout has no server, so you export a local file to share it.
 
-- **Price:** everything is free, including commercial use.
-- **Openness:** the code is MIT licensed, so you can audit it or change it.
-- **No cloud:** nothing is ever uploaded, because there is no server.
-- **Editing extras:** smart trim suggestions, a 3D stage with device frames, generated click and key sounds, and presets.
-
-### Vertical video
-
-Both handle vertical output. Screen Studio offers 16:9, 1:1 and 9:16 plus a preview of social media overlays. Lensprout's "fill and follow" mode turns a wide recording into a 9:16 video and pans to keep the cursor in frame. See our [vertical video guide](/blog/vertical-9-16-video-from-screen-recording/).
-
-## Availability
-
-Screen Studio is available for macOS. Lensprout is available on the [Chrome Web Store](https://chromewebstore.google.com/detail/lensprout/eoikohnhcikanpomopphklcicidmlkaj).
-
-## Verdict
-
-On a Mac, recording native apps, with budget for a subscription? Screen Studio is a strong, polished choice. Recording web apps on any desktop, and want something free you can inspect? Try Lensprout. For more options, read the [2026 roundup](/blog/best-auto-zoom-screen-recorders-2026/).
+The [2026 recorder comparison](/blog/best-auto-zoom-screen-recorders-2026/) also covers Cursorful and OpenScreen.

@@ -1,32 +1,33 @@
 ---
 title: 'How to make a GIF of your screen in Chrome'
-description: 'Record your screen in Chrome and export a crisp, small animated GIF for docs, READMEs, pull requests and chat, with zooms that show what changed.'
+description: 'Choose the width, frame rate and loop settings for a short screen GIF.'
 pubDate: 2026-10-18
 kind: guide
 tags: [how to, gif, chrome]
 related: [record-screen-chrome-automatic-zoom, vertical-9-16-video-from-screen-recording]
 ---
 
-GIFs are still the easiest way to show a UI change where video doesn't play well: a README, a pull request, a help article or a chat thread. They autoplay, loop and need no player. They are also easy to get wrong: too big, too blurry, too long. Here is how to make a good one from a screen recording in Chrome.
+For a README, pull request, help article or chat message, aim for a loop that shows one change in 3 to 10 seconds. A GIF plays without a video player, but viewers can’t scrub back to a step they missed.
 
-## What makes a good screen GIF
+## Record and trim one action
 
-- **Short:** 3 to 10 seconds. A GIF has no seek bar.
-- **Focused:** show one change. Zoom in so the important part fills the frame.
-- **Small:** the GIF format stores every frame with a limited palette, so size grows quickly with width, length and frame rate.
+1. Start a [screen recording in Chrome](/blog/record-screen-chrome-automatic-zoom/), make the change and stop. On supported pages, Lensprout uses clicks and typing to place zooms.
+2. Trim the start and end so the loop goes straight from the result back to the starting state. Review **Smart trim** suggestions for pauses and idle stretches.
+3. Adjust the zoom until the control and its result are both visible. Choose a solid background or a subtle gradient. Photos usually take more space.
 
-## Step by step with Lensprout
+## Export a GIF
 
-1. **Record the moment.** Start a recording, do the one thing you want to show, and stop. Automatic zoom moves in on your clicks and typing. See [the recording guide](/blog/record-screen-chrome-automatic-zoom/) for details.
-2. **Trim tightly.** In the editor, trim the start and end. Use **Smart trim** to cut pauses and speed up idle stretches.
-3. **Pick a simple style.** Solid or gentle gradient backgrounds compress better than photos.
-4. **Export as GIF.** In the export dialog, choose **GIF**, then:
-   - **Width:** 480, 720 or 960 px. 720 px is a good default for docs; 480 px for chat.
-   - **Frame rate:** 10, 15 or 20 frames per second. 15 is smooth enough for UI.
-   - **Loop:** on for most uses.
-5. **Download.** The GIF renders on your computer with the same renderer as the preview, so zooms, the 3D stage and the webcam look the same as in the editor.
+Open **Export** and choose **GIF**. For documentation, start with **720 px at 15 fps** and turn on looping.
 
-## Keeping the file small
+- **Width** can be 480, 720 or 960 px. Try 480 px for chat or 960 px if small labels are hard to read.
+- **Frame rate** can be 10, 15 or 20 frames per second. Try 20 fps for fast movement.
+- **Loop** repeats the action so viewers can watch it again.
+
+Download the file and check the loop at the size you’ll use. Lensprout renders locally with the same zooms, 3D stage and webcam layout as the preview.
+
+## Reduce the file size
+
+GIF frames use a limited color palette. Width, duration and frame rate all affect how much image data the file needs.
 
 | Change | Effect on size |
 | --- | --- |
@@ -35,11 +36,8 @@ GIFs are still the easiest way to show a UI change where video doesn't play well
 | 12 s to 6 s | Half the frames |
 | Photo background to flat color | Fewer colors to dither |
 
-If the GIF is still large, consider an MP4 instead. Most docs tools and chat apps play short MP4s inline, and they are far smaller for the same length.
+## When to use MP4
 
-## GIF or MP4?
+Use GIF for silent loops and places that strip video. For narration, social posts or clips longer than about 15 seconds, export an MP4. Most documentation tools and chat apps can play short MP4s inline, and the files are usually much smaller.
 
-- **GIF:** README files, places that strip video, quick loops without sound.
-- **MP4:** anything longer than about 15 seconds, anything with narration, and social posts.
-
-Lensprout exports both from the same project, so you can make one of each. For phone-friendly videos, see [how to make a vertical 9:16 video](/blog/vertical-9-16-video-from-screen-recording/).
+You can export both formats from one project. For phone screens, see [how to make a vertical 9:16 video](/blog/vertical-9-16-video-from-screen-recording/).

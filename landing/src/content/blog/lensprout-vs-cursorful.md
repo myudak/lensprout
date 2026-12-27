@@ -1,6 +1,6 @@
 ---
 title: 'Lensprout vs Cursorful: two auto-zoom recorders for Chrome'
-description: 'Lensprout and Cursorful both record Chrome with automatic zoom. How they differ on price, licensing, desktop apps, cloud sharing and captions.'
+description: 'Compare commercial use, desktop recording, captions and cloud sharing.'
 pubDate: 2026-10-18
 kind: comparison
 tags: [cursorful, chrome extension, auto zoom]
@@ -11,16 +11,11 @@ sources:
     url: 'https://cursorful.com/'
 ---
 
-Cursorful and Lensprout solve the same problem: you record something in Chrome, and the video zooms in on what you clicked, so viewers don't squint at a full-screen capture. Both start as Chrome extensions, and both render your export on your own machine. The differences are in pricing, licensing and how far each one reaches beyond the browser.
+Both Chrome extensions zoom in on clicks and render video on your computer. You can record a commercial demo with a microphone and webcam for free in Lensprout. In Cursorful, that requires Pro, which also includes desktop apps for Mac and Windows.
 
-This comparison uses Cursorful's public website as it was on 18 October 2026. Prices and plans change, so check [their site](https://cursorful.com/) before you decide.
+We checked [Cursorful’s site](https://cursorful.com/) on 18 October 2026. Prices and plans may change.
 
-## The short version
-
-- **Pick Cursorful** if you want to record native desktop apps (its Pro plan includes Mac and Windows apps), need on-device captions or microphone denoising, or want shareable streaming links.
-- **Pick Lensprout** if you want every feature free for commercial work too, want to read or change the source code (MIT license), or want a tool with no cloud component at all.
-
-## Side by side
+## Features and pricing
 
 | Feature | Lensprout | Cursorful |
 | --- | --- | --- |
@@ -35,35 +30,31 @@ This comparison uses Cursorful's public website as it was on 18 October 2026. Pr
 | Captions | No | Yes, generated on your device |
 | Export | MP4 (up to 4K where your encoder supports it) and GIF | Up to 4K on Pro |
 
-## Automatic zoom
+## How the zoom follows a form
 
-Both tools watch what you do while you record and turn it into zoom segments you can edit afterwards. Lensprout plans zooms from clicks **and typing**, so a form you fill in gets the same attention as a button you press. Each zoom can follow the pointer or stay fixed on a spot, with an adjustable depth and an off-center offset.
+Both editors let you adjust zooms after recording. In Lensprout, typing in a field can trigger a zoom even if you reached it with the keyboard. You can set the depth, fix the focus on the field or follow the pointer with an offset that leaves room for the next control.
 
-Cursorful's site describes zooms that start from clicks and continue to follow the cursor while you keep clicking, plus manual zooms with adjustable depth. Its desktop apps capture the pointer separately, which lets them smooth and redraw the cursor. Lensprout cannot do that: in a browser extension the real cursor is part of the captured video. Lensprout instead draws an overlay cursor, a highlight and click animations on top of it.
+Cursorful describes zooms that start with a click and follow the cursor as you keep clicking. It also offers manual zooms with adjustable depth. Its desktop apps capture the pointer separately so they can smooth its movement and redraw it.
 
-## Editing
+In Lensprout, the original cursor is part of the video. You can draw a cursor overlay, highlight the pointer or animate clicks. For activity outside supported Chrome pages, place zooms manually.
 
-Both editors put everything on one timeline. In Lensprout, zooms, speed-ups, cuts, text, blur and camera layouts are all segments you can drag, split and stack. Lensprout adds a few things you won't find on Cursorful's feature list:
+## Editing and audio
 
-- **Smart trim** suggests speeding up idle stretches and typing, and cutting silent pauses. You pick which suggestions to keep.
-- **A 3D stage** tilts, orbits, dollies or swings the shot, with browser, laptop, tablet, phone and monitor frames.
-- **Click and keyboard sounds** are generated for you, even on silent recordings.
-- **Presets** save a whole look and can become the default for new recordings.
+Both tools use a single timeline. In Lensprout you can drag, split and stack segments for zoom, speed, cuts, text, blur and webcam layouts.
 
-Cursorful lists features Lensprout does not have today: captions generated from your audio on your device, studio-style microphone denoising (Lensprout offers Chrome's built-in noise suppression), automatic cropping to the recorded window, and a one-click option to hide the browser's tab strip and address bar.
+- **Smart trim** suggests speeding up idle stretches and typing, and cutting silent pauses. You choose which edits to keep.
+- **3D stage** lets you tilt, orbit, dolly or swing the shot and add a browser, laptop, tablet, phone or monitor frame.
+- **Click and key sounds** work even when the original recording is silent.
+- **Presets** save a style and can apply it to new recordings by default.
 
-## Privacy and the cloud
+Cursorful lists on-device captions, studio-style microphone denoising, automatic cropping to the recorded window and a one-click option to hide the tab strip and address bar. Lensprout uses Chrome’s microphone noise suppression and can crop browser bars. It doesn’t generate captions.
 
-Both tools render on your computer. Cursorful says videos never leave your machine unless you opt in to its cloud features, which include streaming links and shared storage on Pro. Lensprout has no cloud features and no server: recordings live in the extension's storage on your device, and the only way out is a file you export yourself. If your team shares videos by link, Cursorful's cloud saves a step. If you need a guarantee that nothing can be uploaded, Lensprout's design makes that simple.
+## Storage and sharing
 
-## Price and license
+Cursorful says recordings stay on your device unless you opt in to cloud features. Those include streaming links and shared storage on Pro. Lensprout stores projects in the extension on your device. To share a recording, export a file and send it yourself.
 
-Cursorful's free plan is generous for personal use: auto zoom, editing, unlimited exports and no watermark. Commercial use, microphone and camera, 4K and the desktop apps are in Pro. Lensprout gives every feature to everyone, including commercial use, under the MIT license. That also means you can audit the code or adapt it.
+## Commercial use
 
-## Availability
+Cursorful’s free plan includes automatic zoom, editing and unlimited exports without a watermark for personal use. Commercial work, microphone and camera recording, 4K and desktop apps require Pro. Lensprout’s MIT license allows commercial use and lets you inspect or modify the source code.
 
-Both are available on the Chrome Web Store ([Lensprout](https://chromewebstore.google.com/detail/lensprout/eoikohnhcikanpomopphklcicidmlkaj)).
-
-## Verdict
-
-If you mostly record web apps and want a free tool you can use at work and inspect yourself, try Lensprout. If you need to record native apps, add captions, or share by link, Cursorful's Pro plan covers more ground. For a wider look, see our [roundup of auto-zoom screen recorders](/blog/best-auto-zoom-screen-recorders-2026/).
+Both Cursorful and [Lensprout](https://chromewebstore.google.com/detail/lensprout/eoikohnhcikanpomopphklcicidmlkaj) are available on the Chrome Web Store. The [auto-zoom recorder comparison](/blog/best-auto-zoom-screen-recorders-2026/) also covers Screen Studio and OpenScreen.

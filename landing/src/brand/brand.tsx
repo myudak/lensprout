@@ -39,21 +39,11 @@ export function Mascot({
   );
 }
 
-/** Wordmark "Lensprout": "Lens" in the foreground color, "prout" in the (AA) primary coral. */
-export function Wordmark({ className = '' }: { className?: string }) {
+export function Logo() {
   return (
-    <span className={`font-heading leading-none font-semibold tracking-tight ${className}`}>
-      <span className="text-foreground">Lens</span>
-      <span className="text-primary">prout</span>
-    </span>
-  );
-}
-
-export function Logo({ className = '' }: { className?: string }) {
-  return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <Mascot className="size-9" />
-      <Wordmark className="text-xl" />
+    <span className="inline-flex items-center gap-2 text-lg leading-none font-semibold tracking-tight">
+      <Mascot className="size-7" />
+      Lensprout
     </span>
   );
 }

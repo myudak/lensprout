@@ -1,72 +1,51 @@
 ---
 title: 'Private screen recording: why local-first matters'
-description: 'Screen recordings capture inboxes, dashboards and secrets. Why recording and editing on your own device is safer, and what to check in any recorder.'
+description: 'Check what a recorder stores and what leaves your device when you share.'
 pubDate: 2026-10-18
 kind: guide
 tags: [privacy, local-first, security]
 related: [lensprout-vs-openscreen, record-screen-chrome-automatic-zoom]
 ---
 
-A screen recording captures more than you planned. A notification slides in, a browser tab shows a customer's name, an API key flashes in a terminal. When the recording is uploaded to someone else's server, all of that goes with it, often before you've even watched it back.
+A chat notification appears halfway through a demo. You blur it before sharing the video. Where is the original frame?
 
-Local-first tools keep the whole process on your computer: recording, editing and export. Nothing leaves unless you choose to send the final file.
+If your recorder uploads raw footage for processing, the server may already have a copy. With local recording, editing and export, you can review the finished file before sending anything.
 
-## What can leak in a screen recording
+## What a recording can reveal
 
-- **Notifications:** chat previews, email subjects, calendar invites.
-- **Other tabs and bookmarks:** names of clients, internal tools and projects.
-- **Data on screen:** customer records, dashboards, financial numbers.
-- **Credentials:** tokens in a terminal, passwords shown in plain text, one-time codes.
-- **Metadata:** some tools also collect what you clicked and typed to drive their effects.
+- Notifications can show message previews, email subjects and calendar invites.
+- Tabs and bookmarks can identify clients, internal tools and projects.
+- Dashboards can expose customer records and financial data.
+- Terminals and forms can show tokens, passwords and one-time codes.
+- Some recorders also collect click and typing data to generate effects.
 
-## Why "uploaded, then processed" is riskier
+## Check where processing happens
 
-Many recorders process video in the cloud: you record, it uploads, the server adds effects, and you get a link. That is convenient, but it means:
+Cloud recorders can upload a raw recording, apply effects on a server and return a link. The provider’s retention rules, security practices and staff access then apply to the original. Someone could forward or guess the link, or it could stay public longer than intended.
 
-1. a copy of the raw recording, mistakes included, exists on a server;
-2. it is covered by that provider's retention policy, security and staff access;
-3. links can be forwarded, guessed or left public longer than intended.
+For a local workflow, look for a recorder that stores projects on your computer, uses your device’s encoder to render effects and exports a file you can inspect. Check whether you can record without creating an account tied to your videos.
 
-If you only notice the leaked notification afterwards, it's already uploaded.
+## What Lensprout keeps
 
-## What local-first looks like
+Lensprout has no server or account. The extension records, edits and exports on your device. You can inspect the source code under the MIT license.
 
-A local-first recorder:
+**Original recording and edits.** Lensprout keeps the original in your browser profile and saves edits separately. A blur hides sensitive details in the exported video. The original still contains those pixels.
 
-- **renders effects on your device**, using your computer's video encoder;
-- **stores projects locally**, so your raw recording never leaves your machine;
-- **exports a file** that you review before sharing anywhere;
-- **works without an account**, so there is no profile tying videos to you.
+**Input data.** On supported Chrome pages, Lensprout notes clicks and typing positions for automatic zoom. It skips password, one-time code and payment card fields. The input timeline keeps shortcuts such as `Ctrl+K` for the optional overlay without storing the text you type. Text visible on screen can still appear in the video.
 
-## How Lensprout handles privacy
+**Removing the extension deletes its recordings.** Export any videos you want to keep before uninstalling.
 
-Lensprout was designed this way from the start:
+## Questions to ask before recording
 
-- **No server.** Recording, editing and export run inside the extension. There is nothing to upload to.
-- **No account.** Install it and record.
-- **Originals preserved.** The raw recording is stored as captured, and your edits are saved separately, so you can always go back.
-- **Careful input tracking.** To place automatic zooms, Lensprout notes where you click and when you type. Password, one-time-code and card fields are never measured, and the text you type is never stored; only shortcut chords such as Ctrl+K are kept, for the optional shortcut overlay.
-- **Blur segments** hide sensitive parts of the screen in the final video.
-- **Open source.** The code is MIT licensed, so anyone can check these claims.
+1. Does the recorder process video on my device or on a server?
+2. Does it upload anything before I choose to share?
+3. What input data does it collect?
+4. Can I record without an account?
+5. Can I inspect the source code or read a clear privacy policy?
+6. Can I blur or cut sensitive sections before export?
 
-One practical note: recordings live in the extension's storage in your browser profile. Removing the extension removes them, so export the videos you want to keep.
+## Before you share
 
-## A checklist for any screen recorder
+Turn on **Do Not Disturb**, use a separate browser profile with demo data and capture a single window when possible. Watch the exported file before sending it.
 
-Before you trust a recorder with your screen, ask:
-
-1. Where is the video processed: on my device or on a server?
-2. Is anything uploaded by default, or only when I choose to share?
-3. What input data does it collect while recording?
-4. Can I use it without an account?
-5. Can I read its source, or at least a clear privacy policy?
-6. Can I blur or cut sensitive parts before export?
-
-## Habits that help with any tool
-
-- Turn on **Do Not Disturb** before recording.
-- Record **one window** instead of the whole screen.
-- Use a **separate browser profile** with demo data.
-- **Watch the export** before you send it.
-
-Want to compare local options? See [Lensprout vs OpenScreen](/blog/lensprout-vs-openscreen/), two MIT-licensed recorders that keep everything on your machine.
+For two MIT-licensed recorders that keep projects local, see [Lensprout vs OpenScreen](/blog/lensprout-vs-openscreen/).

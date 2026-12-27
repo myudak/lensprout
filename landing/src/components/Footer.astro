@@ -1,46 +1,36 @@
 ---
-import { Logo } from '../brand/brand';
 import { GITHUB_URL, NAV } from '../site';
+import { Separator } from './ui/separator';
 
 const links = [
   ...NAV,
-  { href: GITHUB_URL, label: 'GitHub' },
+  { href: '/editor/', label: 'Web editor' },
+  { href: '/#pricing', label: 'Pricing' },
+  { href: '/#privacy', label: 'Data storage' },
   { href: '/privacy/', label: 'Privacy policy' },
+  { href: GITHUB_URL, label: 'GitHub' },
   { href: '/license.txt', label: 'MIT license' },
   { href: '/rss.xml', label: 'RSS' },
+  { href: '/third-party-notices.txt', label: 'Third-party notices' },
 ];
 ---
 
-<footer class="border-border bg-muted border-t">
-  <div
-    class="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 sm:px-6 md:flex-row md:items-start md:justify-between"
-  >
-    <div class="max-w-sm">
-      <Logo />
-      <p class="text-muted-foreground mt-3">
-        A free, open source screen recorder for Chrome that zooms where you click and edits on your
-        device.
-      </p>
+<footer class="border-t">
+  <div class="site-width py-8">
+    <div class="flex flex-col gap-6 sm:flex-row sm:justify-between">
+      <a href="/" class="w-fit text-base font-semibold tracking-tight">Lensprout</a>
+      <nav aria-label="Footer">
+        <ul class="grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:grid-flow-col sm:grid-rows-4 lg:gap-x-20">
+          {links.map(({ href, label }) => (
+            <li><a href={href} class="text-muted-foreground hover:text-foreground hover:underline underline-offset-4">{label}</a></li>
+          ))}
+        </ul>
+      </nav>
     </div>
-    <nav aria-label="Footer">
-      <ul class="flex flex-wrap gap-x-6 gap-y-2 font-bold">
-        {
-          links.map((n) => (
-            <li>
-              <a href={n.href} class="hover:text-primary rounded underline-offset-4 hover:underline">
-                {n.label}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
-  </div>
-  <div class="border-border border-t">
-    <p class="text-muted-foreground mx-auto max-w-6xl px-4 py-6 text-sm sm:px-6">
-      © 2026 Lensprout contributors, MIT license. Chrome is a trademark of Google LLC. Other product
-      names on this site belong to their owners and are used only to describe and compare. Fonts:
-      Fredoka and Nunito (SIL Open Font License).
+    <Separator className="my-6" />
+    <p class="text-muted-foreground flex flex-wrap justify-between gap-2 text-xs">
+      <span>© 2026 Lensprout contributors</span>
+      <span>Chrome is a trademark of Google LLC.</span>
     </p>
   </div>
 </footer>

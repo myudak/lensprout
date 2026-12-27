@@ -2,24 +2,24 @@
 import Base from '../layouts/Base.astro';
 import { CONTACT_EMAIL } from '../site';
 
-const updated = '19 October 2026';
+const updated = '27 December 2026';
 ---
 
 <Base
   title="Privacy policy | Lensprout"
-  description="Lensprout records, edits and exports on your device. It has no servers and collects no personal data. Here is exactly what the extension stores and why it needs each permission."
+  description="Lensprout records, edits and exports locally. It has no servers and collects no personal data. Learn what the extension stores and why it needs permissions."
 >
-  <article class="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-6">
-    <header>
-      <h1 class="text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">Privacy policy</h1>
-      <p class="text-muted-foreground mt-4 text-xl leading-relaxed">
-        Short version: Lensprout runs entirely on your computer. It has no servers, no accounts and
-        no analytics, and it never sends your recordings or any other data anywhere.
-      </p>
-      <p class="text-muted-foreground mt-4 text-sm font-bold">Last updated {updated}</p>
+  <article class="site-width max-w-[68ch] py-10 md:py-16">
+    <header class="mb-8 border-b pb-6">
+      <h1 class="text-3xl leading-tight font-semibold tracking-[-0.04em] sm:text-[2.5rem]">Privacy policy</h1>
+      <p class="text-muted-foreground mt-4 text-sm">Last updated {updated}</p>
     </header>
 
-    <div class="prose mt-10">
+    <div class="prose">
+      <p>
+        Lensprout runs entirely on your computer. It has no servers, no accounts and
+        no analytics, and it never sends your recordings or any other data anywhere.
+      </p>
       <p>
         This policy covers the Lensprout Chrome extension and this website. "We" means the
         developer of Lensprout.
@@ -45,8 +45,8 @@ const updated = '19 October 2026';
           and payment card fields are skipped entirely.
         </li>
         <li>
-          <strong>Projects and settings:</strong> your edits, style presets, recorder preferences,
-          theme and font choice.
+          <strong>Projects and settings:</strong> your edits, style presets, recorder preferences and
+          theme choice.
         </li>
         <li><strong>Exports:</strong> MP4 and GIF files you create, until you download or clear them.</li>
       </ul>
@@ -97,8 +97,7 @@ const updated = '19 October 2026';
       <p>
         This site has no analytics, no tracking cookies and no advertising. It is a static site
         hosted on Vercel. Like any web host, Vercel may process standard request data such as your
-        IP address and browser type to deliver and protect the site; see
-        <a href="https://vercel.com/legal/privacy-policy">Vercel's privacy policy</a>.
+        IP address and browser type to deliver and protect the site; see <a href="https://vercel.com/legal/privacy-policy">Vercel's privacy policy</a>.
       </p>
 
       <h2>Children</h2>
