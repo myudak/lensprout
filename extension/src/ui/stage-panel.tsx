@@ -11,11 +11,9 @@ import {
   type Project,
   type Stage,
 } from '../domain/model';
+import { needsStage } from '../engine/stage';
 import { paintCursor } from '../engine/cursor';
-import { FieldRow, Segmented, Choice, TileGroup } from '@/src/components/app/app';
-import { Slider } from '@/src/components/ui/slider';
-import { Alert, AlertDescription } from '@/src/components/ui/alert';
-import { cn } from '@/src/lib/utils';
+import { FieldRow, SliderRow, Segmented, Choice, TileGroup } from '@/src/components/app/app';
 
 type Update = (change: (p: Project) => Project, coalesce?: string) => void;
 
@@ -52,40 +50,39 @@ export function StageControls({
   const three = st.mode === '3d';
   return (
     <>
+      <FieldRow label="Mode">
+        <Segmented
+          label="Stage"
+          value={st.mode}
+          options={[
+            { id: 'flat', label: 'Flat' },
+            { id: '3d', label: '3D' },
+          ]}
+          onChange={(mode) => set({ mode })}
+        />
+      </FieldRow>
       <Segmented
-        label="Stage"
-        value={st.mode}
-        options={[
-          { id: 'flat', label: 'Flat' },
-          { id: '3d', label: '3D' },
-        ]}
-        onChange={(mode) => set({ mode })}
-      />
-      <TileGroup
         label="Device frame"
         value={st.device}
         options={DEVICE_OPTIONS.map((d) => ({
           id: d.id,
-          label: d.label,
-          content: (
-            <>
-              <d.icon className="size-5" />
-              {d.label}
-            </>
-          ),
+          title: d.label,
+          label: <d.icon />,
         }))}
         onChange={(device) => set({ device })}
       />
       {st.device !== 'none' && (
-        <Segmented
-          label="Device finish"
-          value={st.deviceTheme}
-          options={[
-            { id: 'dark', label: 'Space gray' },
-            { id: 'light', label: 'Silver' },
-          ]}
-          onChange={(deviceTheme) => set({ deviceTheme })}
-        />
+        <FieldRow label="Finish">
+          <Segmented
+            label="Device finish"
+            value={st.deviceTheme}
+            options={[
+              { id: 'dark', label: 'Space gray' },
+              { id: 'light', label: 'Silver' },
+            ]}
+            onChange={(deviceTheme) => set({ deviceTheme })}
+          />
+        </FieldRow>
       )}
       {three && (
         <>
@@ -95,57 +92,42 @@ export function StageControls({
             options={TILTS.map((t) => ({ id: t.id, label: t.label }))}
             onChange={(id) => set({ tilt: { ...TILTS.find((t) => t.id === id)!.tilt } })}
           />
-          <FieldRow label="Turn">
-            <Slider
-              thumbLabel="Resting turn"
-              className="w-36"
-              min={-TILT_LIMIT}
-              max={TILT_LIMIT}
-              step={1}
-              value={st.tilt.yaw}
-              onValueChange={(v) => set({ tilt: { ...st.tilt, yaw: v as number } }, 'tilt-yaw')}
-            />
-            <output className="w-9 text-right text-xs tabular-nums">{st.tilt.yaw}°</output>
-          </FieldRow>
-          <FieldRow label="Lean">
-            <Slider
-              thumbLabel="Resting lean"
-              className="w-36"
-              min={-TILT_LIMIT}
-              max={TILT_LIMIT}
-              step={1}
-              value={st.tilt.pitch}
-              onValueChange={(v) => set({ tilt: { ...st.tilt, pitch: v as number } }, 'tilt-pitch')}
-            />
-            <output className="w-9 text-right text-xs tabular-nums">{st.tilt.pitch}°</output>
-          </FieldRow>
-          <FieldRow label="Perspective">
-            <Slider
-              thumbLabel="Perspective"
-              className="w-36"
-              min={0}
-              max={1}
-              step={0.05}
-              value={st.perspective}
-              onValueChange={(v) => set({ perspective: v as number }, 'perspective')}
-            />
-            <output className="w-9 text-right text-xs tabular-nums">
-              {Math.round(st.perspective * 100)}%
-            </output>
-          </FieldRow>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Each zoom can tilt, orbit, dolly or swing toward clicks: pick its camera move in the
-            Zoom panel.
-          </p>
+          <SliderRow
+            label="Turn"
+            thumbLabel="Resting turn"
+            min={-TILT_LIMIT}
+            max={TILT_LIMIT}
+            step={1}
+            value={st.tilt.yaw}
+            onChange={(v) => set({ tilt: { ...st.tilt, yaw: v } }, 'tilt-yaw')}
+            format={(n) => `${n}°`}
+          />
+          <SliderRow
+            label="Lean"
+            thumbLabel="Resting lean"
+            min={-TILT_LIMIT}
+            max={TILT_LIMIT}
+            step={1}
+            value={st.tilt.pitch}
+            onChange={(v) => set({ tilt: { ...st.tilt, pitch: v } }, 'tilt-pitch')}
+            format={(n) => `${n}°`}
+          />
+          <SliderRow
+            label="Perspective"
+            thumbLabel="Perspective"
+            min={0}
+            max={1}
+            step={0.05}
+            value={st.perspective}
+            onChange={(v) => set({ perspective: v }, 'perspective')}
+            format={(n) => `${Math.round(n * 100)}%`}
+          />
         </>
       )}
-      {webglMissing && (st.mode === '3d' || st.device !== 'none') && (
-        <Alert>
-          <AlertDescription className="text-xs">
-            3D, device frames and animated backgrounds need WebGL2, which this browser does not
-            provide. The preview and export render flat.
-          </AlertDescription>
-        </Alert>
+      {webglMissing && needsStage(project) && (
+        <p role="alert" className="text-xs text-muted-foreground">
+          3D, device frames and animated backgrounds need WebGL2. Preview and export will be flat.
+        </p>
       )}
     </>
   );
@@ -186,39 +168,40 @@ export function MoveControl({
         options={(Object.keys(MOVE_LABELS) as CameraMove['kind'][]).map((id) => ({
           id,
           label: MOVE_LABELS[id],
+          title: MOVE_HELP[id],
         }))}
         onChange={(kind) => onChange({ ...value, kind })}
       />
       {(value.kind === 'tilt' || value.kind === 'orbit') && (
-        <Segmented
-          label={`${label} direction`}
-          value={value.direction}
-          options={[
-            { id: 'left', label: 'Left' },
-            { id: 'right', label: 'Right' },
-          ]}
-          onChange={(direction) => onChange({ ...value, direction })}
-        />
-      )}
-      {value.kind !== 'none' && (
-        <FieldRow label="Strength">
-          <Slider
-            thumbLabel={`${label} strength`}
-            className="w-36"
-            min={0.2}
-            max={1}
-            step={0.05}
-            value={value.strength}
-            onValueChange={(v) => onChange({ ...value, strength: v as number }, 'move-strength')}
+        <FieldRow label="Direction">
+          <Segmented
+            label={`${label} direction`}
+            value={value.direction}
+            options={[
+              { id: 'left', label: 'Left' },
+              { id: 'right', label: 'Right' },
+            ]}
+            onChange={(direction) => onChange({ ...value, direction })}
           />
-          <output className="w-9 text-right text-xs tabular-nums">
-            {Math.round(value.strength * 100)}%
-          </output>
         </FieldRow>
       )}
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        {threeD ? MOVE_HELP[value.kind] : 'Camera moves play when the stage is 3D (Style → Stage).'}
-      </p>
+      {value.kind !== 'none' && (
+        <SliderRow
+          label="Strength"
+          thumbLabel={`${label} strength`}
+          min={0.2}
+          max={1}
+          step={0.05}
+          value={value.strength}
+          onChange={(v) => onChange({ ...value, strength: v }, 'move-strength')}
+          format={(n) => `${Math.round(n * 100)}%`}
+        />
+      )}
+      {!threeD && (
+        <p className="text-xs text-muted-foreground">
+          Enable 3D in Style → Stage to see camera moves.
+        </p>
+      )}
     </>
   );
 }
@@ -233,11 +216,11 @@ const MOTION_LABELS: Record<BackgroundMotion['kind'], string> = {
 export function BackgroundMotionControls({
   project,
   update,
-  disabled,
+  webglMissing,
 }: {
   project: Project;
   update: Update;
-  disabled?: boolean;
+  webglMissing: boolean;
 }) {
   const m = project.composition.backgroundMotion;
   const set = (patch: Partial<BackgroundMotion>, coalesce?: string) =>
@@ -253,28 +236,30 @@ export function BackgroundMotionControls({
     );
   return (
     <>
-      <FieldRow label="Motion" className={cn(disabled && 'opacity-50')}>
+      <FieldRow label="Motion">
         <Choice
           label="Background motion"
           value={m.kind}
-          disabled={disabled}
           options={BACKGROUND_MOTIONS.map((k) => ({ id: k, label: MOTION_LABELS[k] }))}
           onChange={(kind) => set({ kind })}
         />
       </FieldRow>
-      {m.kind !== 'none' && !disabled && (
-        <FieldRow label="Speed">
-          <Slider
-            thumbLabel="Background motion speed"
-            className="w-36"
-            min={0.25}
-            max={2}
-            step={0.05}
-            value={m.speed}
-            onValueChange={(v) => set({ speed: v as number }, 'motion-speed')}
-          />
-          <output className="w-9 text-right text-xs tabular-nums">{m.speed.toFixed(2)}×</output>
-        </FieldRow>
+      {webglMissing && m.kind !== 'none' && (
+        <p role="alert" className="text-xs text-muted-foreground">
+          Background motion needs WebGL2. The background will stay still.
+        </p>
+      )}
+      {m.kind !== 'none' && (
+        <SliderRow
+          label="Speed"
+          thumbLabel="Background motion speed"
+          min={0.25}
+          max={2}
+          step={0.05}
+          value={m.speed}
+          onChange={(v) => set({ speed: v }, 'motion-speed')}
+          format={(n) => `${n.toFixed(2)}×`}
+        />
       )}
     </>
   );
@@ -292,11 +277,21 @@ function PackSwatch({ pack, color }: { pack: CursorPack; color: string }) {
   useEffect(() => {
     const c = canvas.current!,
       ctx = c.getContext('2d')!;
-    ctx.clearRect(0, 0, c.width, c.height);
+    // A neutral backing keeps both white and black cursors legible in either theme.
+    ctx.fillStyle = '#888';
+    ctx.fillRect(0, 0, c.width, c.height);
     paintCursor(ctx, pack, 'arrow', 14, 8, 30, color, true);
     paintCursor(ctx, pack, 'pointer', 46, 10, 28, color, true);
   }, [pack, color]);
-  return <canvas ref={canvas} width={72} height={48} className="h-12 w-[72px]" aria-hidden />;
+  return (
+    <canvas
+      ref={canvas}
+      width={72}
+      height={48}
+      className="w-full max-w-14 rounded-sm"
+      aria-hidden
+    />
+  );
 }
 /** Style → Cursor pack picker (swatches draw the real shapes). */
 export function CursorPackPicker({
@@ -311,16 +306,13 @@ export function CursorPackPicker({
   return (
     <TileGroup
       label="Cursor pack"
+      className="grid-cols-5 gap-1"
+      itemClassName="min-h-0 p-0.5"
       value={value}
       options={CURSOR_PACKS.map((pack) => ({
         id: pack,
         label: PACK_LABELS[pack],
-        content: (
-          <>
-            <PackSwatch pack={pack} color={color} />
-            {PACK_LABELS[pack]}
-          </>
-        ),
+        content: <PackSwatch pack={pack} color={color} />,
       }))}
       onChange={onChange}
     />

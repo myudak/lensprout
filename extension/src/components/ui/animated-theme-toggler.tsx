@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Moon, Sun } from '@/src/components/app/icons';
 import { flushSync } from 'react-dom';
 
-import { cn } from '@/src/lib/utils';
+import { Button } from '@/src/components/ui/button';
 
 export type TransitionVariant =
   'circle' | 'square' | 'triangle' | 'diamond' | 'hexagon' | 'rectangle' | 'star';
@@ -137,7 +137,7 @@ function getThemeTransitionClipPaths(
 
 export const AnimatedThemeToggler = ({
   className,
-  duration = 400,
+  duration = 150,
   variant,
   fromCenter = false,
   theme,
@@ -292,9 +292,11 @@ export const AnimatedThemeToggler = ({
   );
 
   return (
-    <button
+    <Button
+      variant="ghost"
+      size="icon"
       type="button"
-      className={cn(className)}
+      className={className}
       {...props}
       // Local changes: the button comes from the event, so a wrapper's ref (React 19 ref-as-prop)
       // passes through untouched; a wrapper's onClick (e.g. a Tooltip trigger) runs first.
@@ -306,6 +308,6 @@ export const AnimatedThemeToggler = ({
     >
       {isDark ? <Sun /> : <Moon />}
       <span className="sr-only">Toggle theme</span>
-    </button>
+    </Button>
   );
 };

@@ -5,6 +5,8 @@ import {
   ExternalLink,
   Monitor,
   PanelsTopLeft,
+  Menu,
+  TriangleAlert,
   Pencil,
   Plus,
   Video,
@@ -13,7 +15,7 @@ import {
 } from '@/src/components/app/icons';
 import { toast } from 'sonner';
 import type { Recording } from '../domain/model';
-import { IS_EXTENSION, activeSessionId } from '../platform';
+import { IS_EXTENSION, activeSessionId, settings } from '../platform';
 import { IMPORT_ACCEPT, importVideo } from '../capture/import-file';
 import {
   deleteRecording,
@@ -23,21 +25,23 @@ import {
   renameProject,
 } from '../storage/store';
 import { formatTime, errorText } from '@/src/lib/format';
-import { AppHeader, Choice } from '@/src/components/app/app';
+import { AppHeader, Choice, IconAction, Segmented } from '@/src/components/app/app';
 import { Button } from '@/src/components/ui/button';
 import { Badge } from '@/src/components/ui/badge';
-import { Card } from '@/src/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/src/components/ui/table';
+import { Progress } from '@/src/components/ui/progress';
 import { Input } from '@/src/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/src/components/ui/input-group';
 import { Skeleton } from '@/src/components/ui/skeleton';
 import { Kbd } from '@/src/components/ui/kbd';
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@/src/components/ui/empty';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/src/components/ui/empty';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,176 +59,219 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/src/components/ui/alert-dialog';
-import { Alert, AlertDescription } from '@/src/components/ui/alert';
+import { Alert, AlertAction, AlertTitle, AlertDescription } from '@/src/components/ui/alert';
 import { posterUrl } from './thumbs';
-import { Mascot } from '@/src/components/brand/brand';
 
 function Poster({ recording }: { recording: Recording }) {
-  const [url, setUrl] = useState<string | null>(null);
+  const container = useRef<HTMLDivElement>(null);
+  const [url, setUrl] = useState<string | null>();
   useEffect(() => {
-    if (recording.status !== 'ready') return;
+    if (!container.current || recording.status !== 'ready') return;
     let disposed = false,
       created: string | null = null;
-    void mediaFile(recording.mediaRef)
-      .then((file) => posterUrl(file, recording))
-      .then((u) => {
-        created = u;
-        if (disposed && u) URL.revokeObjectURL(u);
-        else setUrl(u);
-      })
-      .catch(() => {});
+    // A large library shouldn't open every video decoder when the page mounts.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting || disposed) return;
+        observer.disconnect();
+        void mediaFile(recording.mediaRef)
+          .then((file) => (disposed ? null : posterUrl(file, recording)))
+          .then((u) => {
+            created = u;
+            if (!disposed) setUrl(u);
+            else if (u) URL.revokeObjectURL(u);
+          })
+          .catch(() => {
+            if (!disposed) setUrl(null);
+          });
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(container.current);
     return () => {
       disposed = true;
+      observer.disconnect();
       if (created) URL.revokeObjectURL(created);
     };
   }, [recording.id, recording.status, recording.mediaRef]);
   const SourceIcon =
     recording.source === 'tab' ? AppWindow : recording.source === 'file' ? Video : Monitor;
   return (
-    <div className="relative grid aspect-[16/9] place-items-center overflow-hidden bg-gradient-to-br from-accent to-muted text-muted-foreground">
+    <div
+      ref={container}
+      className="relative grid aspect-video place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground"
+    >
       {url ? (
-        <img
-          src={url}
-          alt=""
-          className="size-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
-        />
+        <img src={url} alt="" className="absolute inset-0 size-full object-cover object-top" />
+      ) : url === undefined && recording.status === 'ready' ? (
+        <Skeleton className="size-full" />
       ) : (
-        <SourceIcon className="size-8" aria-hidden />
+        <SourceIcon />
       )}
     </div>
   );
 }
 
 type Sort = 'newest' | 'oldest' | 'name' | 'length';
+type View = 'grid' | 'list';
+const gridLayout =
+  'grid grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] items-start gap-4';
 
-function ProjectCard({
+function ProjectItem({
   recording,
   active,
+  view,
   onRename,
   onDelete,
 }: {
   recording: Recording;
   active: boolean;
+  view: View;
   onRename: (name: string) => Promise<void>;
   onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(recording.name);
   const ready = recording.status === 'ready';
-  const href = `/editor.html?project=${recording.id}`;
+  const href = `?project=${encodeURIComponent(recording.id)}`;
   const finish = async (save: boolean) => {
     setEditing(false);
     if (save && draft.trim() && draft !== recording.name) await onRename(draft);
     else setDraft(recording.name);
   };
-  const created = new Date(recording.createdAt).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-  return (
-    <Card className="group relative gap-0 overflow-hidden rounded-2xl border-2 border-primary/10 p-0 shadow-sm transition-[box-shadow,border-color,transform] hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg focus-within:border-primary/35">
-      <Poster recording={recording} />
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="secondary"
-              size="icon-sm"
-              aria-label={`Actions for ${recording.name}`}
-              className="absolute top-2 right-2 z-10 bg-card/90 opacity-0 shadow-sm backdrop-blur group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
-            />
-          }
+  const created = (
+    <time dateTime={recording.createdAt} className="text-xs text-muted-foreground tabular-nums">
+      {new Date(recording.createdAt).toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })}
+    </time>
+  );
+  const duration = (
+    <span className="font-mono tabular-nums">{formatTime(recording.durationUs).slice(0, 5)}</span>
+  );
+  const title = editing ? (
+    <Input
+      autoFocus
+      aria-label="Project name"
+      value={draft}
+      maxLength={200}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => void finish(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') void finish(true);
+        if (e.key === 'Escape') void finish(false);
+      }}
+    />
+  ) : (
+    <h2 className="truncate text-control font-medium" title={recording.name}>
+      {ready ? (
+        <a
+          href={href}
+          className="outline-none after:absolute after:inset-0 after:rounded-md hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"
         >
-          <EllipsisVertical />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44 p-1">
-          {ready && (
+          {recording.name}
+        </a>
+      ) : (
+        recording.name
+      )}
+    </h2>
+  );
+  const actions = (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <IconAction
+            icon={EllipsisVertical}
+            size="icon-sm"
+            label={`Actions for ${recording.name}`}
+            className="relative"
+          />
+        }
+      />
+      <DropdownMenuContent regionLabel="Recording actions" align="end" className="w-40">
+        {ready && (
+          <>
             <DropdownMenuItem render={<a href={href} />}>
               <ExternalLink /> Open
             </DropdownMenuItem>
-          )}
-          {ready && (
-            <DropdownMenuItem onClick={() => setEditing(true)}>
+            <DropdownMenuItem
+              onClick={() => {
+                setDraft(recording.name);
+                setEditing(true);
+              }}
+            >
               <Pencil /> Rename
             </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            disabled={active}
-            onClick={onDelete}
-            aria-label={`Delete ${recording.name}`}
-          >
-            <Trash2 /> Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 pt-3.5 pb-4">
-        {editing ? (
-          <Input
-            autoFocus
-            aria-label="Project name"
-            value={draft}
-            maxLength={200}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={() => void finish(true)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void finish(true);
-              if (e.key === 'Escape') void finish(false);
-            }}
-            className="relative z-10 h-9"
-          />
-        ) : (
-          <h2
-            className="min-w-0 truncate font-heading text-lg leading-tight font-semibold"
-            title={recording.name}
-          >
-            {ready ? (
-              // Stretched link: the whole card opens the project.
-              <a
-                href={href}
-                className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
-              >
-                {recording.name}
-              </a>
-            ) : (
-              recording.name
-            )}
-          </h2>
+            <DropdownMenuSeparator />
+          </>
         )}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Delete recording ${recording.name}`}
-          title="Delete"
+        <DropdownMenuItem
+          variant="destructive"
           disabled={active}
           onClick={onDelete}
-          className="relative z-10 row-span-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          aria-label={`Delete ${recording.name}`}
         >
-          <Trash2 className="size-5" />
-        </Button>
-        <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-          <span className="truncate">{created}</span>
-          <span className="flex-1" />
-          {ready ? (
-            <span className="font-medium tabular-nums">
-              {formatTime(recording.durationUs).slice(0, 5)}
-            </span>
-          ) : (
-            <Badge variant="secondary">{active ? 'Recording' : 'Interrupted'}</Badge>
-          )}
-        </div>
-        {!ready && (
-          <Alert className="col-span-2 mt-1 px-3 py-2 text-xs">
-            <AlertDescription className="text-xs">
-              {active
-                ? 'Recording in progress — finish it in the pinned recorder tab.'
-                : 'Interrupted recording. Capture ended before saving finished.'}
-            </AlertDescription>
-          </Alert>
+          <Trash2 /> Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  const warning = !ready && (
+    <div className="flex items-start gap-2 text-xs whitespace-normal text-muted-foreground">
+      {active ? (
+        <span className="mt-1 size-2 shrink-0 rounded-full bg-brand" aria-hidden />
+      ) : (
+        <TriangleAlert className="shrink-0" />
+      )}
+      <span>
+        {active
+          ? 'Recording in progress. Finish in the pinned recorder tab.'
+          : 'Interrupted recording. Capture ended before saving finished.'}
+      </span>
+    </div>
+  );
+  if (view === 'list') {
+    return (
+      <TableRow className="relative">
+        <TableCell>
+          <div className="flex items-center gap-3">
+            <div className="hidden w-16 shrink-0 sm:block">
+              <Poster recording={recording} />
+            </div>
+            <div className="grid min-w-0 flex-1 grid-cols-1 gap-1">
+              {title}
+              {warning}
+              <div className="sm:hidden">{created}</div>
+            </div>
+          </div>
+        </TableCell>
+        <TableCell className="hidden sm:table-cell">{created}</TableCell>
+        <TableCell>{ready ? duration : '—'}</TableCell>
+        <TableCell>{actions}</TableCell>
+      </TableRow>
+    );
+  }
+  return (
+    <article className="relative grid min-w-0 grid-cols-1 gap-2">
+      <div className="relative">
+        {ready ? (
+          <>
+            <Poster recording={recording} />
+            <Badge className="absolute bottom-2 left-2">{duration}</Badge>
+          </>
+        ) : (
+          <div className="grid aspect-video items-center rounded-md bg-muted px-4">{warning}</div>
         )}
       </div>
-    </Card>
+      <div className="flex items-start justify-between gap-2">
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-1">
+          {title}
+          {created}
+        </div>
+        {actions}
+      </div>
+    </article>
   );
 }
 
@@ -232,6 +279,8 @@ export function Library() {
   const [recordings, setRecordings] = useState<Recording[]>([]),
     [loaded, setLoaded] = useState(false),
     [activeId, setActiveId] = useState<string>(),
+    [loadError, setLoadError] = useState(''),
+    [view, setView] = useState<View>('grid'),
     [usage, setUsage] = useState(''),
     [query, setQuery] = useState(''),
     [sort, setSort] = useState<Sort>('newest'),
@@ -242,7 +291,7 @@ export function Library() {
   const picker = useRef<HTMLInputElement>(null);
   async function importFile(file: File | undefined) {
     if (!file || importing) return;
-    if (!file.type.startsWith('video/') && !/.(mp4|webm|mov|m4v|mkv)$/i.test(file.name)) {
+    if (!file.type.startsWith('video/') && !/\.(mp4|webm|mov|m4v|mkv)$/i.test(file.name)) {
       toast.error('Choose a video file (MP4, WebM or MOV).');
       return;
     }
@@ -267,19 +316,28 @@ export function Library() {
       const [records, sessionId, estimate] = await Promise.all([
         listRecordings(),
         activeSessionId(),
-        navigator.storage.estimate(),
+        navigator.storage.estimate().catch(() => undefined),
       ]);
+      setLoadError('');
       setRecordings(records);
       setActiveId(sessionId);
-      setUsage(`${((estimate.usage ?? 0) / 1024 / 1024).toFixed(1)} MB on this device`);
+      setUsage(
+        estimate ? `${((estimate.usage ?? 0) / 1024 / 1024).toFixed(1)} MB on this device` : '',
+      );
     } catch (e) {
-      toast.error(errorText(e));
+      setLoadError(errorText(e));
     } finally {
       setLoaded(true);
     }
   }
   useEffect(() => {
     void refresh();
+    void settings
+      .get(['libraryView'])
+      .then(({ libraryView }) => {
+        if (libraryView === 'list') setView('list');
+      })
+      .catch(() => {});
   }, []);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -292,24 +350,43 @@ export function Library() {
     };
     return [...list].sort(by[sort]);
   }, [recordings, query, sort]);
+  const items = visible.map((r) => (
+    <ProjectItem
+      key={r.id}
+      recording={r}
+      active={r.id === activeId}
+      view={view}
+      onRename={async (name) => {
+        try {
+          await renameProject(r.id, name);
+          toast.success('Renamed');
+          await refresh();
+        } catch (e) {
+          toast.error(errorText(e));
+        }
+      }}
+      onDelete={() => setPendingDelete(r)}
+    />
+  ));
+  const importButton = (
+    <Button disabled={importing} onClick={() => picker.current?.click()}>
+      <Plus /> Import video
+    </Button>
+  );
   return (
     <div
-      className="min-h-screen"
+      className="flex min-h-screen flex-col"
       onDragOver={(e) => {
         if (![...e.dataTransfer.types].includes('Files')) return;
         e.preventDefault();
-        setDragging(true);
+        if (!importing) setDragging(true);
       }}
       onDragLeave={(e) => {
-        if (e.currentTarget === e.target) setDragging(false);
+        if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)))
+          setDragging(false);
       }}
       onDrop={onDrop}
     >
-      {dragging && (
-        <div className="pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-2xl border-2 border-dashed border-primary bg-background/80 text-lg font-bold backdrop-blur-sm">
-          Drop a video to import it
-        </div>
-      )}
       <input
         ref={picker}
         type="file"
@@ -323,126 +400,163 @@ export function Library() {
         }}
       />
       <AppHeader>
-        <span className="hidden text-xs text-muted-foreground md:inline">{usage}</span>
-        <Button variant="ghost" size="sm" onClick={() => setConfirmClear(true)}>
-          Clear temporary exports
-        </Button>
+        {IS_EXTENSION && recordings.length > 0 && (
+          <span className="hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
+            Record with the toolbar button or <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>Y</Kbd>
+          </span>
+        )}
       </AppHeader>
-      <main className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="grid gap-1.5">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Your recordings</h1>
-            <p className="text-sm text-muted-foreground">
-              {IS_EXTENSION ? (
-                <>
-                  Click Lensprout in the toolbar (or press <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd>{' '}
-                  <Kbd>Y</Kbd>) to record your screen or a window, or import a video.
-                </>
-              ) : (
-                'Import a video to edit it here. It stays in this browser; nothing is uploaded.'
-              )}
-            </p>
+      <main className="flex flex-1 flex-col gap-4 p-4">
+        {dragging && (
+          <div
+            className="pointer-events-none fixed inset-0 z-50 flex bg-background/95"
+            role="status"
+          >
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>Drop a video to import it</EmptyTitle>
+                <EmptyDescription>MP4, WebM or MOV</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </div>
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <Button disabled={importing} onClick={() => picker.current?.click()}>
-              <Plus /> Import video
-            </Button>
-            <InputGroup className="h-9 w-full sm:w-64">
-              <InputGroupAddon>
-                <Search aria-hidden />
-              </InputGroupAddon>
-              <InputGroupInput
-                aria-label="Search recordings"
-                placeholder="Search recordings"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="mr-auto flex items-baseline gap-2 text-xl font-semibold">
+            Your recordings
+            {loaded && !loadError && recordings.length > 0 && (
+              <span className="text-control font-normal text-muted-foreground tabular-nums">
+                {query.trim() ? `${visible.length} of ${recordings.length}` : recordings.length}
+              </span>
+            )}
+          </h1>
+          {recordings.length > 0 && (
+            <div className="order-last flex w-full flex-wrap items-center gap-2 min-[820px]:order-none min-[820px]:w-auto">
+              <InputGroup className="max-[480px]:basis-full min-[481px]:flex-1 min-[820px]:w-60 min-[820px]:flex-none">
+                <InputGroupAddon>
+                  <Search />
+                </InputGroupAddon>
+                <InputGroupInput
+                  aria-label="Search recordings"
+                  placeholder="Search recordings"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </InputGroup>
+              <Choice<Sort>
+                label="Sort recordings"
+                className="w-36 max-[480px]:flex-1"
+                value={sort}
+                options={[
+                  { id: 'newest', label: 'Newest first' },
+                  { id: 'oldest', label: 'Oldest first' },
+                  { id: 'name', label: 'Name' },
+                  { id: 'length', label: 'Longest first' },
+                ]}
+                onChange={setSort}
               />
-            </InputGroup>
-            <Choice
-              label="Sort recordings"
-              value={sort}
-              size="default"
-              options={[
-                { id: 'newest', label: 'Newest first' },
-                { id: 'oldest', label: 'Oldest first' },
-                { id: 'name', label: 'Name' },
-                { id: 'length', label: 'Longest first' },
-              ]}
-              onChange={(v) => setSort(v as Sort)}
-            />
-          </div>
+              <Segmented<View>
+                className="w-18"
+                label="Library view"
+                value={view}
+                options={[
+                  { id: 'grid', label: <PanelsTopLeft />, title: 'Grid view' },
+                  { id: 'list', label: <Menu />, title: 'List view' },
+                ]}
+                onChange={(next) => {
+                  setView(next);
+                  void settings.set({ libraryView: next }).catch(() => {});
+                }}
+              />
+            </div>
+          )}
+          {(recordings.length > 0 || loadError) && importButton}
         </div>
+        {importing && <Progress aria-label="Importing video" value={null} />}
+        {loadError && (
+          <Alert variant="destructive">
+            <TriangleAlert />
+            <AlertTitle>Couldn’t load recordings</AlertTitle>
+            <AlertDescription>{loadError}</AlertDescription>
+            <AlertAction>
+              <Button variant="outline" size="sm" onClick={refresh}>
+                Try again
+              </Button>
+            </AlertAction>
+          </Alert>
+        )}
         {!loaded ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-6" aria-busy>
+          <div className={gridLayout} aria-busy>
             {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-64 rounded-xl" />
+              <div className="grid gap-2" key={i}>
+                <Skeleton className="aspect-video" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
             ))}
           </div>
         ) : !recordings.length ? (
-          <Empty className="rounded-xl border border-dashed py-16">
+          !loadError && (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No recordings yet</EmptyTitle>
+                <EmptyDescription>
+                  {IS_EXTENSION ? (
+                    <>
+                      Click Lensprout in the toolbar or press <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd>{' '}
+                      <Kbd>Y</Kbd> to record a screen or window. You can also drop a video here.
+                    </>
+                  ) : (
+                    <>
+                      Drop an MP4, WebM or MOV here to edit it in this browser. Automatic zooms from
+                      clicks require the Chrome extension.
+                    </>
+                  )}
+                </EmptyDescription>
+              </EmptyHeader>
+              {importButton}
+            </Empty>
+          )
+        ) : !visible.length ? (
+          <Empty>
             <EmptyHeader>
-              <EmptyMedia>
-                <Mascot pose="empty" className="size-24" />
-              </EmptyMedia>
-              <EmptyTitle className="font-heading text-xl">No recordings yet</EmptyTitle>
+              <EmptyTitle>No matches</EmptyTitle>
               <EmptyDescription>
-                {IS_EXTENSION ? (
-                  <>
-                    Click Lensprout in the toolbar (or press <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd>{' '}
-                    <Kbd>Y</Kbd>) and pick a screen or window. Clicks and typing become smooth
-                    zooms. You can also import a video you already have.
-                  </>
-                ) : (
-                  <>
-                    Drop a video here or choose one to import (MP4, WebM or MOV). Add zooms, a
-                    background, a 3D stage and more, then export MP4 or GIF. Automatic zooms from
-                    your clicks need the Lensprout Chrome extension.
-                  </>
-                )}
+                No recording matches “<span className="wrap-anywhere">{query}</span>”.
               </EmptyDescription>
             </EmptyHeader>
-            <Button disabled={importing} onClick={() => picker.current?.click()}>
-              <Plus /> Import video
+            <Button variant="outline" onClick={() => setQuery('')}>
+              Clear search
             </Button>
           </Empty>
-        ) : !visible.length ? (
-          <Empty className="rounded-xl border border-dashed py-12">
-            <EmptyHeader>
-              <EmptyMedia>
-                <Mascot pose="thinking" className="size-20" />
-              </EmptyMedia>
-              <EmptyTitle className="font-heading text-xl">No matches</EmptyTitle>
-              <EmptyDescription>No recording is named “{query}”.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+        ) : view === 'list' ? (
+          <Table aria-label="Recordings" className="table-fixed">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead className="hidden w-52 sm:table-cell">Created</TableHead>
+                <TableHead className="w-24">Duration</TableHead>
+                <TableHead className="w-12">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>{items}</TableBody>
+          </Table>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] items-start gap-6">
-            {visible.map((r) => (
-              <ProjectCard
-                key={r.id}
-                recording={r}
-                active={r.id === activeId}
-                onRename={async (name) => {
-                  try {
-                    await renameProject(r.id, name);
-                    toast.success('Renamed');
-                    await refresh();
-                  } catch (e) {
-                    toast.error(errorText(e));
-                  }
-                }}
-                onDelete={() => setPendingDelete(r)}
-              />
-            ))}
-          </div>
+          <div className={gridLayout}>{items}</div>
         )}
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <PanelsTopLeft className="size-4" aria-hidden />
-          {IS_EXTENSION
-            ? 'Recordings live in this extension’s browser profile. Uninstalling the extension or clearing its storage removes them, so download finished videos to keep a copy.'
-            : 'Videos and edits live in this browser’s storage for this site. Clearing site data removes them, so download finished videos to keep a copy.'}
-        </p>
       </main>
+      <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-2 text-xs text-muted-foreground">
+        <p className="mr-auto basis-full lg:flex-1">
+          {IS_EXTENSION
+            ? 'Uninstalling Lensprout or clearing extension storage removes recordings and edits. Download finished videos to keep a copy.'
+            : 'Videos and edits stay in this browser. Clearing site data removes them. Download finished videos to keep a copy.'}
+        </p>
+        <span className="tabular-nums">{usage}</span>
+        <Button variant="ghost" size="sm" onClick={() => setConfirmClear(true)}>
+          Clear temporary exports
+        </Button>
+      </footer>
       <AlertDialog open={!!pendingDelete} onOpenChange={(open) => !open && setPendingDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

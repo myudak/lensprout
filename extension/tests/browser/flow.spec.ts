@@ -4,7 +4,15 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import type * as Harness from './harness';
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+// Chrome supplies its own unlayered body font on extension pages.
+async function expectBodyFont(page: Page) {
+  const body = page.locator('body');
+  await expect(body).toHaveCSS('font-family', /^["']?Geist Variable["']?,/);
+  await expect(body).toHaveCSS('font-size', '14px');
+  await expect(body).toHaveCSS('line-height', '20px');
+}
 
 /** Fails on serious/critical WCAG A/AA violations; records every finding in test-results. */
 async function accessibility(page: Page, name: string) {
@@ -55,6 +63,11 @@ test.beforeAll(async () => {
     ],
   });
   background = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+});
+test.afterEach(async () => {
+  // Keep the persistent profile and its blank tab, but release each scenario's decoders and WebGL contexts.
+  const pages = context.pages().filter((page) => page.url() !== 'about:blank');
+  await Promise.all(pages.map((page) => page.close()));
 });
 test.afterAll(async () => {
   await context?.close();
@@ -757,6 +770,11 @@ test('countdown, webcam and microphone capture; cursor, offset and camera editin
   await expect(recorder.getByRole('combobox', { name: 'Camera', exact: true })).toHaveText(
     /Synthetic camera/,
   );
+  await recorder.setViewportSize({ width: 1280, height: 720 });
+  await expectBodyFont(recorder);
+  await expect(
+    recorder.getByRole('button', { name: 'Start recording', exact: true }),
+  ).toBeInViewport({ ratio: 1 });
   await recorder.screenshot({ path: 'test-results/recorder-devices.png' });
   await accessibility(recorder, 'recorder-devices');
   await recorder.getByRole('button', { name: 'Start recording', exact: true }).click();
@@ -876,11 +894,25 @@ test('countdown, webcam and microphone capture; cursor, offset and camera editin
   await recorder.getByRole('menuitem', { name: 'Camera layout' }).hover();
   await recorder.getByRole('menuitem', { name: 'Small', exact: true }).click();
   await expect(recorder.getByRole('button', { name: /^Camera segment at .*small/ })).toHaveCount(1);
+  await expectBodyFont(recorder);
+  const layout = recorder.locator('[data-kind="camera"]').getByText('Small', { exact: true });
+  await expect(layout).toBeInViewport({ ratio: 1 });
+  for (const region of [
+    layout,
+    recorder.locator('.timeline-scroll'),
+    recorder.locator('aside [data-slot="scroll-area-viewport"]'),
+  ]) {
+    expect(await region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  }
+  await recorder.getByRole('button', { name: 'Camera', exact: true }).click();
+  await recorder.getByRole('button', { name: 'Stacked', exact: true }).click();
+  await expect(recorder.getByLabel('Webcam size', { exact: true })).toBeVisible();
+  await recorder.getByRole('button', { name: 'Bubble', exact: true }).click();
   await recorder.getByRole('button', { name: 'Style', exact: true }).click();
   await recorder.getByRole('switch', { name: 'Overlay cursor' }).click();
   await pick(recorder, 'Cursor highlight', 'Ring');
   await recorder.getByRole('button', { name: 'Zoom', exact: true }).click();
-  await recorder.getByRole('button', { name: 'Global', exact: true }).click();
+  await recorder.getByRole('tab', { name: 'Global', exact: true }).click();
   await recorder.screenshot({ path: 'test-results/editor-zoom-global.png' });
   await recorder.getByLabel('Offset X (%)', { exact: true }).fill('-20');
   await recorder.getByLabel('Offset X (%)', { exact: true }).press('Enter');
@@ -1107,7 +1139,7 @@ test('3D stage: laptop frame, orbit and tilt moves, waves background, cursor pac
   await accessibility(recorder, 'editor-stage');
   // Zoom: default move Tilt for every zoom, then Orbit on the first.
   await recorder.getByRole('button', { name: 'Zoom', exact: true }).click();
-  await recorder.getByRole('button', { name: 'Global', exact: true }).click();
+  await recorder.getByRole('tab', { name: 'Global', exact: true }).click();
   await recorder.getByRole('button', { name: 'Tilt', exact: true }).click();
   await recorder.getByRole('button', { name: 'Apply move to all zooms', exact: true }).click();
   await recorder
@@ -1332,6 +1364,12 @@ test('3D stage: laptop frame, orbit and tilt moves, waves background, cursor pac
     timeout: 120000,
   });
   await recorder.screenshot({ path: 'test-results/editor-no-webgl.png' });
+  await recorder.getByRole('button', { name: 'Close export', exact: true }).click();
+  // Leave only background motion enabled. Both places still explain the fallback.
+  await recorder.getByRole('button', { name: 'Flat', exact: true }).click();
+  await recorder.getByRole('button', { name: 'No frame', exact: true }).click();
+  await expect(recorder.getByText(/need WebGL2/)).toBeVisible();
+  await expect(recorder.getByText(/Background motion needs WebGL2/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 test('quick wins: smart trim, click sounds, vertical fill, presets and GIF export', async () => {
@@ -1359,6 +1397,11 @@ test('quick wins: smart trim, click sounds, vertical fill, presets and GIF expor
   await recorder.getByRole('button', { name: 'Style', exact: true }).click();
   await pick(recorder, 'Aspect ratio', 'Vertical 9:16');
   await recorder.getByRole('button', { name: 'Fill and follow', exact: true }).click();
+  const padding = recorder.getByLabel('Padding', { exact: true });
+  await expect(padding).toHaveCount(0);
+  await pick(recorder, 'Background motion', 'Waves');
+  await expect(padding).toBeVisible();
+  await pick(recorder, 'Background motion', 'Still');
   await recorder.getByRole('switch', { name: 'Click sounds' }).click();
   await recorder.getByRole('switch', { name: 'Keyboard sounds' }).click();
   // Presets: save this look and make it the default for new recordings.
@@ -1579,30 +1622,6 @@ test('quick wins: smart trim, click sounds, vertical fill, presets and GIF expor
   await menubar.getByRole('menuitem', { name: 'Edit', exact: true }).click();
   await recorder.getByRole('menuitem', { name: /^Undo/ }).click();
   await expect(recorder.getByRole('button', { name: /^Text segment at/ })).toHaveCount(textCount);
-  // Font candidates: one screenshot each, light and dark, so the user can choose.
-  for (const [id, label] of [
-    ['fredoka', 'Fredoka + Nunito'],
-    ['nunito', 'Nunito'],
-    ['baloo', 'Baloo 2 + Nunito Sans'],
-    ['quicksand', 'Quicksand + Nunito Sans'],
-    ['lexend', 'Lexend'],
-    ['system', 'System (Segoe UI)'],
-  ] as const) {
-    await menubar.getByRole('menuitem', { name: 'View', exact: true }).click();
-    await recorder.getByRole('menuitem', { name: 'Font', exact: true }).click();
-    await recorder.getByRole('menuitemradio', { name: label, exact: true }).click();
-    // Radio items keep the menu open: close the submenu, then the menu.
-    await recorder.keyboard.press('Escape');
-    await recorder.keyboard.press('Escape');
-    await expect(recorder.locator('html')).toHaveAttribute('data-font', id);
-    await recorder.waitForTimeout(250);
-    await recorder.screenshot({ path: `test-results/font-${id}.png` });
-  }
-  await menubar.getByRole('menuitem', { name: 'View', exact: true }).click();
-  await recorder.getByRole('menuitem', { name: 'Font', exact: true }).click();
-  await recorder.getByRole('menuitemradio', { name: 'Fredoka + Nunito', exact: true }).click();
-  await recorder.keyboard.press('Escape');
-  await recorder.keyboard.press('Escape');
   // The default preset shapes the next recording.
   const second = await prepare('http://127.0.0.1:4178/quick-two', NO_DEVICES, {
     keepPresets: true,
@@ -1872,5 +1891,199 @@ test('theme toggle switches, persists across reloads, and works with reduced mot
   await page.getByRole('button', { name: 'Switch to light theme', exact: true }).click();
   await expect(html).not.toHaveClass(/dark/);
   await expect.poll(theme).toBe('light');
+  await page.close();
+});
+
+test('editor gestures, long timeline and failed preset saves', async () => {
+  const page = await context.newPage();
+  const url = 'chrome-extension://' + extensionId + '/editor.html';
+  await page.goto(url);
+  // A single held frame exercises a half-hour timeline without real-time recording.
+  const id = await page.evaluate(async () => {
+    const h = (await import(chrome.runtime.getURL('/test-harness.js'))) as typeof Harness;
+    const id = crypto.randomUUID();
+    const recording: Harness.Recording = {
+      id,
+      name: 'Gesture fixture',
+      schemaVersion: h.SCHEMA,
+      createdAt: new Date().toISOString(),
+      durationUs: h.us(1800),
+      rawDurationUs: h.us(1800),
+      pauses: [],
+      width: 160,
+      height: 90,
+      mediaRef: id + '.webm',
+      mimeType: 'video/webm',
+      hasAudio: false,
+      status: 'ready',
+      geometry: [],
+      source: 'tab',
+    };
+    const target = new h.BufferTarget();
+    const output = new h.Output({ target, format: new h.WebMOutputFormat() });
+    const frame = new OffscreenCanvas(160, 90);
+    frame.getContext('2d')!.fillRect(0, 0, 160, 90);
+    const source = new h.CanvasSource(frame, { codec: 'vp8', bitrate: 100000 });
+    output.addVideoTrack(source);
+    await output.start();
+    await source.add(0, 1800);
+    await output.finalize();
+    const writer = await h.mediaWriter(recording.mediaRef);
+    await writer.write(target.buffer!);
+    await writer.close();
+    const project = h.makeProject(recording, [
+      {
+        id: 'follow',
+        startUs: h.us(200),
+        endUs: h.us(400),
+        track: 0,
+        magnification: 2,
+        focus: { mode: 'follow-pointer' },
+        provenance: 'generated',
+      },
+      {
+        id: 'fixed',
+        startUs: h.us(500),
+        endUs: h.us(650),
+        track: 0,
+        magnification: 2,
+        focus: { mode: 'fixed', point: { x: 0.5, y: 0.5 } },
+        provenance: 'generated',
+      },
+    ]);
+    project.segments.push({
+      id: 'short',
+      kind: 'text',
+      startUs: h.us(700),
+      endUs: h.us(701),
+      track: 0,
+      text: 'Title',
+      style: 'plain',
+      size: 32,
+      color: '#ffffff',
+      position: { x: 0.5, y: 0.85 },
+    });
+    project.effects.sounds.clicks = true;
+    await h.saveEvents(id, 0, [
+      {
+        id: 'click',
+        atUs: h.us(1),
+        kind: 'pointer-down',
+        point: { x: 0.5, y: 0.5 },
+        geometryId: 'g',
+      },
+    ]);
+    await h.saveCompleted(recording, project);
+    await chrome.storage.local.remove('stylePresets');
+    return id;
+  });
+  await page.goto(url + '?project=' + id);
+  const undo = page.getByRole('button', { name: 'Undo', exact: true });
+  const follow = page.locator('[data-item="follow"]');
+  const fixed = page.locator('[data-item="fixed"]');
+  const text = page.locator('[data-item="short"]');
+  const scroll = page.locator('.timeline-scroll');
+  await expect(follow).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mute preview', exact: true })).toBeEnabled();
+  await expect(page.getByLabel('Preview volume', { exact: true })).toBeEnabled();
+  expect(await scroll.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  const drag = async (target: Locator, dx: number, dy: number) => {
+    await target.scrollIntoViewIfNeeded();
+    const box = (await target.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy);
+  };
+  async function cancel(target: Locator) {
+    await target.dispatchEvent('pointercancel', { pointerId: 1 });
+    await page.mouse.up();
+    await expect(undo).toBeDisabled();
+  }
+
+  await follow.click();
+  const pad = page.getByRole('group', { name: /^Cursor position in the zoomed view/ });
+  await drag(pad, 36, 12);
+  await expect(follow).toHaveAttribute('data-provenance', 'manual');
+  await cancel(pad);
+  await expect(follow).toHaveAttribute('data-provenance', 'generated');
+  await expect(page.getByLabel('Offset X (%)')).toHaveValue('0');
+  await fixed.click();
+  const focus = page.getByRole('group', { name: /^Zoom focus/ });
+  await drag(focus, -35, 10);
+  await expect(fixed).toHaveAttribute('data-provenance', 'manual');
+  await cancel(focus);
+  await expect(fixed).toHaveAttribute('data-provenance', 'generated');
+  await page.getByRole('button', { name: 'Crop', exact: true }).click();
+  const crop = page.getByRole('group', { name: /^Crop area/ });
+  await drag(crop.locator('.cursor-nwse-resize').first(), 32, 15);
+  await expect(page.getByLabel('Crop left (%)')).not.toHaveValue('0');
+  await cancel(crop);
+  await expect(page.getByLabel('Crop left (%)')).toHaveValue('0');
+  await text.click();
+  const canvas = page.getByLabel('Composition preview');
+  await drag(canvas, 30, 12);
+  await cancel(canvas);
+  await canvas.hover();
+  await expect(page.getByRole('button', { name: 'Bottom', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  // Both edges resize a selected 6px segment, with a draggable center left over.
+  for (const edge of ['start', 'end']) {
+    await expect(text).toHaveCSS('width', '6px');
+    const handle = text.locator('[data-handle="' + edge + '"]');
+    expect((await handle.boundingBox())!.width).toBeGreaterThanOrEqual(8);
+    await drag(handle, edge === 'start' ? -20 : 20, 0);
+    await page.mouse.up();
+    await expect(text).not.toHaveCSS('width', '6px');
+    await undo.click();
+  }
+  // The element remounts on the second lane before release over the label gutter.
+  await drag(follow, 0, 40);
+  await expect(page.locator('[data-track="1"] [data-item="follow"]')).toBeVisible();
+  await cancel(scroll);
+  await expect(page.locator('[data-track="0"] [data-item="follow"]')).toBeVisible();
+  await drag(follow, 0, 40);
+  const lane = (await page.locator('[data-track="1"]').boundingBox())!;
+  await page.mouse.move(lane.x - 30, lane.y + lane.height / 2);
+  await page.mouse.up();
+  await page.mouse.move(lane.x + 180, lane.y - 20);
+  await expect(page.locator('[data-track="1"] [data-item="follow"]')).toHaveAccessibleName(
+    /^Zoom at 0\.00/,
+  );
+  await undo.click();
+  await expect(follow).toHaveAttribute('data-provenance', 'generated');
+
+  await page.getByLabel('Timeline zoom', { exact: true }).press('End');
+  await expect(page.getByLabel('Timeline zoom', { exact: true })).toHaveValue('1');
+  await scroll.evaluate((el) => (el.scrollLeft = el.scrollWidth));
+  await expect(page.getByText('29:59.8', { exact: true })).toBeInViewport();
+
+  const presets = page.getByRole('button', { name: 'Presets', exact: true });
+  for (let i = 0; i < 2; i++) {
+    await page.getByText('Tools', { exact: true }).click();
+    await page.getByRole('menuitem', { name: /Style presets/ }).click();
+    await expect(presets).toBeFocused();
+    await expect(presets).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByLabel('New preset name')).toBeInViewport();
+    if (i === 0) await presets.click();
+  }
+  await page.evaluate(() => {
+    Object.defineProperty(chrome.storage.local, 'set', {
+      value: async () => {
+        throw new Error('Preset storage full');
+      },
+    });
+  });
+  await page.getByLabel('New preset name').fill('Unsaved style');
+  await page.getByRole('button', { name: 'Save current style' }).click();
+  await expect(page.getByText('Preset storage full')).toBeVisible();
+  await expect(page.getByLabel('New preset name')).toHaveValue('Unsaved style');
+  await expect(page.getByLabel('Style preset')).toHaveCount(0);
+  await expect(page.getByText('Saved “Unsaved style”')).toHaveCount(0);
+  await expect(page.locator('.save-status')).toHaveText('Saved');
   await page.close();
 });

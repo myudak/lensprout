@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Command as CommandIcon,
   Crop,
   Download,
   HelpCircle,
@@ -24,9 +23,6 @@ import {
   Volume2,
   VolumeX,
   ZoomIn,
-  CloudCheck,
-  CloudUpload,
-  CloudAlert,
   PanelRightClose,
   PanelRightOpen,
   Layers,
@@ -76,14 +72,14 @@ import { regenerateZooms } from '../engine/planner';
 import type { ExportReply, ExportRequest } from '../export/protocol';
 import { errorText, formatTime } from '@/src/lib/format';
 import { cn } from '@/src/lib/utils';
-import { AppHeader, IconAction, Choice, RailButton } from '@/src/components/app/app';
+import { libraryHref, AppHeader, IconAction, Choice, RailButton } from '@/src/components/app/app';
 import { Button } from '@/src/components/ui/button';
-import { Badge } from '@/src/components/ui/badge';
+import { Separator } from '@/src/components/ui/separator';
+import { Empty, EmptyDescription } from '@/src/components/ui/empty';
 import { Input } from '@/src/components/ui/input';
 import { Slider } from '@/src/components/ui/slider';
 import { Skeleton } from '@/src/components/ui/skeleton';
 import { Spinner } from '@/src/components/ui/spinner';
-import { Kbd } from '@/src/components/ui/kbd';
 import { ScrollArea } from '@/src/components/ui/scroll-area';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/src/components/ui/alert';
 import {
@@ -131,14 +127,29 @@ export function Editor({ id }: { id: string }) {
     [loop, setLoop] = useState(false),
     [exportOpen, setExportOpen] = useState(false),
     [exportState, setExportState] = useState<ExportState>({ status: 'idle', progress: 0 }),
-    [customImage, setCustomImage] = useState<ImageBitmap | null>(null),
+    [loadedImage, setLoadedImage] = useState<{ key: string; image: ImageBitmap } | null>(null),
     [canvasSize, setCanvasSize] = useState({ cssWidth: 0, cssHeight: 0, width: 2, height: 2 }),
     [saveError, setSaveError] = useState(''),
     [paletteOpen, setPaletteOpen] = useState(false),
     [fitSignal, setFitSignal] = useState(0),
+    [presetsRequested, setPresetsRequested] = useState(false),
     [inspectorOpen, setInspectorOpen] = useState(true);
   const { setTheme } = useTheme();
   const inspector = usePanelRef();
+  const presetsTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!presetsRequested || !inspectorOpen || panel !== 'style') return;
+    const trigger = presetsTrigger.current;
+    if (!trigger) return;
+    if (trigger.getAttribute('aria-expanded') === 'false') trigger.click();
+    // Wait for the menu to return focus and the accordion to expand.
+    const frame = requestAnimationFrame(() => {
+      trigger.focus({ preventScroll: true });
+      trigger.scrollIntoView({ block: 'start' });
+      setPresetsRequested(false);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [presetsRequested, inspectorOpen, panel]);
   const mainLayout = useDefaultLayout({ id: 'editor-main', storage: localStorage });
   const workLayout = useDefaultLayout({ id: 'editor-workspace', storage: localStorage });
   const video = useRef<HTMLVideoElement>(null),
@@ -436,21 +447,36 @@ export function Editor({ id }: { id: string }) {
     resize();
     return () => observer.disconnect();
   }, [output?.width, output?.height]);
-  const backgroundKey = project ? JSON.stringify(project.composition.background) : '';
+  const bg = project?.composition.background;
+  const backgroundKey = JSON.stringify(bg);
+  // Blur changes repaint the same source. Never pass a previous source to either canvas.
+  const sourceKey =
+    bg?.type === 'custom'
+      ? 'custom:' + bg.mediaRef
+      : bg?.type === 'wallpaper'
+        ? 'wallpaper:' + bg.id
+        : null;
+  const customImage = loadedImage?.key === sourceKey ? loadedImage.image : null;
   useEffect(() => {
-    const bg = project?.composition.background;
-    if (bg?.type !== 'custom' && bg?.type !== 'wallpaper') {
-      setCustomImage(null);
-      return;
-    }
+    setLoadedImage(null);
+    if (!bg || !sourceKey) return;
     let cancelled = false;
+    let owned: ImageBitmap | null = null;
     void loadBackgroundSource(bg)
-      .then((image) => (cancelled ? image?.close() : setCustomImage(image)))
-      .catch((e) => toast.error(`Background image unavailable: ${errorText(e)}`));
+      .then((image) => {
+        if (!image) return;
+        if (cancelled) return image.close();
+        owned = image;
+        setLoadedImage({ key: sourceKey, image });
+      })
+      .catch((e) => {
+        if (!cancelled) toast.error(`Background image unavailable: ${errorText(e)}`);
+      });
     return () => {
       cancelled = true;
+      owned?.close();
     };
-  }, [backgroundKey]);
+  }, [sourceKey]);
   useEffect(() => {
     const p = shown.current;
     if (!p) return;
@@ -706,7 +732,10 @@ export function Editor({ id }: { id: string }) {
       else if (e.key === 'End' && committed.current) seek(committed.current.trim.endUs);
       else if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
       else if (e.key === 'Escape') setSelected([]);
-      else if (e.key.toLowerCase() === 's') split();
+      else if (e.key.toLowerCase() === 'e') {
+        setExportFormat('mp4');
+        setExportOpen(true);
+      } else if (e.key.toLowerCase() === 's') split();
       else if (e.key.toLowerCase() === 'a') addAt('zoom', timeRef.current);
     };
     window.addEventListener('keydown', key);
@@ -810,31 +839,36 @@ export function Editor({ id }: { id: string }) {
     return (
       <div className="flex min-h-screen flex-col">
         <AppHeader crumb={<span className="font-medium">Project</span>} />
-        <main className="grid flex-1 grid-cols-[1fr_320px] gap-3 p-3">
+        <main className="grid flex-1 grid-cols-[1fr_380px]">
           {error ? (
             <Alert variant="destructive" className="col-span-2 self-start">
               <TriangleAlert />
               <AlertTitle>This project could not be opened</AlertTitle>
               <AlertDescription>
                 {error}{' '}
-                <a href="/editor.html" className="underline">
+                <a href={libraryHref} className="underline">
                   Return to library
                 </a>
               </AlertDescription>
             </Alert>
           ) : (
             <>
-              <Skeleton className="h-full min-h-80 rounded-xl" aria-label="Opening project…" />
-              <Skeleton className="h-full rounded-xl" />
+              <div className="grid place-items-center bg-stage" role="status">
+                <Spinner aria-label="Opening project…" />
+              </div>
+              <div className="space-y-3 border-l bg-card p-4">
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-8" />
+                <Skeleton className="h-8" />
+              </div>
             </>
           )}
         </main>
       </div>
     );
   const cam = camera?.at(time);
+  const hasPreviewAudio = data.recording.hasAudio || cues.length > 0;
   const fileName = `${project.name.replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'Recording'}.mp4`;
-  const SaveIcon =
-    saved === 'Saved' ? CloudCheck : saved === 'Save failed' ? CloudAlert : CloudUpload;
   const rail: { id: Panel; label: string; icon: typeof ZoomIn }[] = [
     { id: 'style', label: 'Style', icon: SlidersHorizontal },
     { id: 'zoom', label: 'Zoom', icon: ZoomIn },
@@ -849,7 +883,7 @@ export function Editor({ id }: { id: string }) {
         menubar={
           <EditorMenubar
             actions={{
-              library: () => (location.href = '/editor.html'),
+              library: () => (location.href = libraryHref),
               newRecording: () =>
                 toast.info('Start a recording from the Lensprout toolbar button', {
                   description: 'Or press Ctrl+Shift+Y on the page you want to record.',
@@ -862,7 +896,11 @@ export function Editor({ id }: { id: string }) {
                 setExportFormat('gif');
                 setExportOpen(true);
               },
-              presets: () => togglePanel('style'),
+              presets: () => {
+                togglePanel('style');
+                setPresetsRequested(true);
+              },
+              commands: () => setPaletteOpen(true),
               smartTrim: () => setSmartOpen(true),
               undo,
               redo,
@@ -900,43 +938,20 @@ export function Editor({ id }: { id: string }) {
             value={project.name}
             maxLength={200}
             onChange={(e) => update((p) => ({ ...p, name: e.target.value }), 'name')}
-            className="h-8 w-[min(360px,40vw)] border-transparent bg-transparent font-semibold shadow-none hover:border-border focus-visible:bg-card"
+            className="w-[clamp(10rem,22vw,22rem)]"
           />
         }
       >
-        <Badge
-          variant={saved === 'Save failed' ? 'destructive' : 'secondary'}
-          className="save-status hidden gap-1 sm:inline-flex"
+        <span
+          className={cn(
+            'save-status hidden items-center gap-1.5 text-xs sm:flex',
+            saved === 'Save failed' ? 'text-destructive' : 'text-muted-foreground',
+          )}
           role="status"
         >
-          {saved === 'Saving…' ? <Spinner className="size-3" /> : <SaveIcon className="size-3.5" />}
+          {saved === 'Saving…' && <Spinner />}
           {saved}
-        </Badge>
-        <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-        <IconAction
-          icon={Undo2}
-          label="Undo"
-          shortcut="Ctrl Z"
-          side="bottom"
-          disabled={!history.current.length}
-          onClick={undo}
-        />
-        <IconAction
-          icon={Redo2}
-          label="Redo"
-          shortcut="Ctrl ⇧ Z"
-          side="bottom"
-          disabled={!future.current.length}
-          onClick={redo}
-        />
-        <Button
-          variant="outline"
-          size="sm"
-          className="hidden gap-2 text-muted-foreground md:inline-flex"
-          onClick={() => setPaletteOpen(true)}
-        >
-          <CommandIcon /> Commands <Kbd>Ctrl K</Kbd>
-        </Button>
+        </span>
         <Button onClick={() => setExportOpen(true)}>
           <Download /> Export video
         </Button>
@@ -957,376 +972,419 @@ export function Editor({ id }: { id: string }) {
           </AlertAction>
         </Alert>
       )}
-      <ResizablePanelGroup
-        orientation="vertical"
-        className="min-h-0 flex-1 p-3"
-        defaultLayout={mainLayout.defaultLayout}
-        onLayoutChanged={mainLayout.onLayoutChanged}
-      >
-        <ResizablePanel id="workspace" defaultSize="64%" minSize="35%">
-          <ResizablePanelGroup
-            orientation="horizontal"
-            className="h-full"
-            defaultLayout={workLayout.defaultLayout}
-            onLayoutChanged={workLayout.onLayoutChanged}
-          >
-            <ResizablePanel id="preview" minSize="40%">
-              <section
-                ref={stageFrame}
-                aria-label="Video preview"
-                className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm"
-              >
-                <div
-                  ref={stage}
-                  className="stage-checker relative mx-3 mt-3 grid min-h-0 flex-1 place-items-center rounded-lg"
+      <main className="min-h-0 flex-1">
+        <h1 className="sr-only">Video editor</h1>
+        <ResizablePanelGroup
+          orientation="vertical"
+          defaultLayout={mainLayout.defaultLayout}
+          onLayoutChanged={mainLayout.onLayoutChanged}
+        >
+          <ResizablePanel id="workspace" minSize="35%">
+            <ResizablePanelGroup
+              orientation="horizontal"
+              className="h-full"
+              defaultLayout={workLayout.defaultLayout}
+              onLayoutChanged={workLayout.onLayoutChanged}
+            >
+              <ResizablePanel id="preview" minSize="40%">
+                <section
+                  ref={stageFrame}
+                  aria-label="Video preview"
+                  className="@container flex h-full min-w-0 flex-col overflow-hidden bg-stage"
                 >
-                  <canvas
-                    ref={canvas}
-                    width={canvasSize.width}
-                    height={canvasSize.height}
-                    style={{ width: canvasSize.cssWidth, height: canvasSize.cssHeight }}
-                    aria-label="Composition preview"
-                    className="block cursor-pointer rounded-md shadow-lg"
-                    onPointerDown={(e) => {
-                      if (!textPointer(e, 'down')) togglePlay();
-                    }}
-                    onPointerMove={(e) => textDrag.current && textPointer(e, 'move')}
-                    onPointerUp={(e) => textDrag.current && textPointer(e, 'up')}
-                  />
-                  {/* Kept rendered (not display:none) so Chrome keeps decoding frames for the canvas. */}
-                  <video
-                    ref={video}
-                    src={data.url}
-                    className="pointer-events-none absolute bottom-0 left-0 size-0.5 opacity-[0.01]"
-                    playsInline
-                    preload="auto"
-                    onLoadedMetadata={() => seek(timeRef.current)}
-                    onLoadedData={draw}
-                    onSeeked={draw}
-                    onPlay={() => setPlaying(true)}
-                    onPause={() => setPlaying(false)}
-                    onError={() =>
-                      toast.error(
-                        'The source video cannot be played. It may be incomplete or use an unsupported codec.',
-                      )
-                    }
-                  />
-                  {data.webcamUrl && (
-                    // Follows the main video in draw(); muted because the mic is in the main track.
+                  <div ref={stage} className="relative m-4 grid min-h-0 flex-1 place-items-center">
+                    <canvas
+                      ref={canvas}
+                      width={canvasSize.width}
+                      height={canvasSize.height}
+                      style={{ width: canvasSize.cssWidth, height: canvasSize.cssHeight }}
+                      aria-label="Composition preview"
+                      className="block cursor-pointer"
+                      onPointerDown={(e) => {
+                        if (!textPointer(e, 'down')) togglePlay();
+                      }}
+                      onPointerMove={(e) => textDrag.current && textPointer(e, 'move')}
+                      onPointerUp={(e) => textDrag.current && textPointer(e, 'up')}
+                      onPointerCancel={() => {
+                        if (!textDrag.current) return;
+                        textDrag.current = null;
+                        cancelPreview();
+                      }}
+                    />
+                    {/* Kept rendered (not display:none) so Chrome keeps decoding frames for the canvas. */}
                     <video
-                      ref={webcamVideo}
-                      src={data.webcamUrl}
-                      aria-hidden
+                      ref={video}
+                      src={data.url}
                       className="pointer-events-none absolute bottom-0 left-0 size-0.5 opacity-[0.01]"
-                      muted
                       playsInline
                       preload="auto"
+                      onLoadedMetadata={() => seek(timeRef.current)}
                       onLoadedData={draw}
                       onSeeked={draw}
-                    />
-                  )}
-                </div>
-                <div className="m-3 flex items-center gap-1 rounded-lg border bg-background/60 px-2 py-1.5">
-                  <IconAction
-                    icon={muted || volume === 0 ? VolumeX : Volume2}
-                    label={muted ? 'Unmute preview' : 'Mute preview'}
-                    disabled={!data.recording.hasAudio}
-                    onClick={() => setMuted(!muted)}
-                  />
-                  <Slider
-                    thumbLabel="Preview volume"
-                    className="hidden w-20 lg:flex"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    disabled={!data.recording.hasAudio}
-                    value={muted ? 0 : volume}
-                    onValueChange={(v) => {
-                      setVolume(v as number);
-                      setMuted(false);
-                    }}
-                  />
-                  <span className="mx-1 flex items-center">
-                    <IconAction
-                      icon={SkipBack}
-                      label="Jump to start"
-                      shortcut="Home"
-                      onClick={() => seek(project.trim.startUs)}
-                    />
-                    <IconAction
-                      icon={StepBack}
-                      label="Previous frame"
-                      shortcut="←"
-                      onClick={() => {
-                        video.current?.pause();
-                        seek(timeRef.current - FRAME_US);
-                      }}
-                    />
-                    <Button
-                      size="icon-lg"
-                      className="mx-1 rounded-full"
-                      aria-label={playing ? 'Pause preview' : 'Play preview'}
-                      onClick={togglePlay}
-                    >
-                      {playing ? (
-                        <Pause className="fill-current" />
-                      ) : (
-                        <Play className="fill-current" />
-                      )}
-                    </Button>
-                    <IconAction
-                      icon={StepForward}
-                      label="Next frame"
-                      shortcut="→"
-                      onClick={() => {
-                        video.current?.pause();
-                        seek(timeRef.current + FRAME_US);
-                      }}
-                    />
-                    <IconAction
-                      icon={SkipForward}
-                      label="Jump to end"
-                      shortcut="End"
-                      onClick={() => seek(project.trim.endUs)}
-                    />
-                  </span>
-                  <span
-                    className="clock mr-2 font-mono text-[13px] whitespace-nowrap tabular-nums"
-                    title="Time in the exported video"
-                  >
-                    {formatTime(editMap ? editMap.toOutput(time) : time - project.trim.startUs)}
-                    <span className="text-muted-foreground">
-                      {' / '}
-                      {formatTime(
-                        editMap ? editMap.durationUs : project.trim.endUs - project.trim.startUs,
-                      )}
-                    </span>
-                  </span>
-                  <Slider
-                    thumbLabel="Playhead"
-                    className="min-w-16 flex-1"
-                    min={project.trim.startUs}
-                    max={project.trim.endUs}
-                    step={us(0.01)}
-                    value={clamp(time, project.trim.startUs, project.trim.endUs)}
-                    onValueChange={(v) => seek(v as number)}
-                  />
-                  <Choice
-                    label="Playback speed"
-                    value={String(rate)}
-                    options={[0.5, 1, 1.5, 2].map((r) => ({ id: String(r), label: `${r}×` }))}
-                    onChange={(v) => setRate(Number(v))}
-                    className="ml-1 hidden w-24 min-w-0 md:flex"
-                  />
-                  <IconAction
-                    icon={Repeat}
-                    label="Loop playback"
-                    active={loop}
-                    onClick={() => setLoop(!loop)}
-                  />
-                  <IconAction
-                    icon={Maximize}
-                    label="Fullscreen preview"
-                    onClick={() => {
-                      if (document.fullscreenElement) void document.exitFullscreen();
-                      else void stageFrame.current?.requestFullscreen().catch(() => {});
-                    }}
-                  />
-                </div>
-              </section>
-            </ResizablePanel>
-            <ResizableHandle withHandle className="mx-1.5 bg-transparent" />
-            <ResizablePanel
-              id="inspector"
-              panelRef={inspector}
-              defaultSize="380px"
-              minSize="300px"
-              maxSize="560px"
-              collapsible
-              collapsedSize="56px"
-              onResize={(size) => setInspectorOpen(size.inPixels > 80)}
-            >
-              <div className="flex h-full gap-2">
-                <nav
-                  aria-label="Editor panels"
-                  className="flex h-full w-[4.25rem] shrink-0 flex-col items-center gap-1 rounded-2xl border bg-card py-2 shadow-sm"
-                >
-                  {rail.map((r) => (
-                    <RailButton
-                      key={r.id}
-                      icon={r.icon}
-                      label={r.label}
-                      active={panel === r.id && inspectorOpen}
-                      onClick={() => togglePanel(r.id)}
-                    />
-                  ))}
-                  <RailButton icon={Download} label="Export" onClick={() => setExportOpen(true)} />
-                  <span className="flex-1" />
-                  <IconAction
-                    icon={HelpCircle}
-                    label="Shortcuts and help"
-                    side="left"
-                    size="icon-lg"
-                    active={panel === 'help' && inspectorOpen}
-                    onClick={() => togglePanel('help')}
-                  />
-                  <IconAction
-                    icon={inspectorOpen ? PanelRightClose : PanelRightOpen}
-                    label={inspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
-                    side="left"
-                    size="icon-lg"
-                    onClick={() =>
-                      inspectorOpen ? inspector.current?.collapse() : inspector.current?.expand()
-                    }
-                  />
-                </nav>
-                <aside
-                  aria-label={`${panel} settings`}
-                  className={cn(
-                    'flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-sm',
-                    !inspectorOpen && 'hidden',
-                  )}
-                >
-                  <header className="flex items-center gap-2 border-b px-4 py-3">
-                    <h2 className="text-base font-semibold">
-                      {
-                        {
-                          style: 'Style',
-                          zoom: 'Zoom',
-                          segment: 'Segment',
-                          crop: 'Crop',
-                          clip: 'Clip',
-                          camera: 'Camera',
-                          help: 'Help',
-                        }[panel]
+                      onPlay={() => setPlaying(true)}
+                      onPause={() => setPlaying(false)}
+                      onError={() =>
+                        toast.error(
+                          'The source video cannot be played. It may be incomplete or use an unsupported codec.',
+                        )
                       }
-                    </h2>
-                  </header>
-                  <ScrollArea className="min-h-0 flex-1">
-                    <div className="p-4 pb-6">
-                      {panel === 'style' && (
-                        <StylePanel
-                          project={project}
-                          update={update}
-                          webglMissing={stageMissing}
-                          recording={data.recording}
-                          customImage={customImage}
-                          onPickImage={(f) =>
-                            void saveBackgroundImage(f)
-                              .then((mediaRef) =>
-                                update((p) => ({
-                                  ...p,
-                                  composition: {
-                                    ...p.composition,
-                                    background: { type: 'custom', mediaRef, blur: 'none' },
-                                  },
-                                })),
-                              )
-                              .catch((e) => toast.error(errorText(e)))
-                          }
-                        />
-                      )}
-                      {panel === 'zoom' && (
-                        <ZoomPanel
-                          project={project}
-                          recording={data.recording}
-                          selected={selectedZooms}
-                          time={time}
-                          camera={cam}
-                          pointer={camera?.pointer(time)}
-                          minimapRef={minimapRef}
-                          update={update}
-                          preview={preview}
-                          onDelete={deleteSelected}
-                          onRegenerate={regenerate}
-                        />
-                      )}
-                      {panel === 'segment' &&
-                        (selectedSegments.length ? (
-                          <SegmentPanel
+                    />
+                    {data.webcamUrl && (
+                      // Follows the main video in draw(); muted because the mic is in the main track.
+                      <video
+                        ref={webcamVideo}
+                        src={data.webcamUrl}
+                        aria-hidden
+                        className="pointer-events-none absolute bottom-0 left-0 size-0.5 opacity-[0.01]"
+                        muted
+                        playsInline
+                        preload="auto"
+                        onLoadedData={draw}
+                        onSeeked={draw}
+                      />
+                    )}
+                  </div>
+                  <div className="grid h-10 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1 overflow-x-auto border-t bg-card px-2 [scrollbar-width:none] @3xl:gap-2 @3xl:px-3">
+                    <div className="flex items-center gap-2 @xl:gap-3">
+                      <span
+                        className="clock font-mono text-xs whitespace-nowrap tabular-nums"
+                        title="Time in the exported video"
+                      >
+                        {formatTime(editMap ? editMap.toOutput(time) : time - project.trim.startUs)}
+                        <span className="text-muted-foreground @max-[600px]:block">
+                          <span className="@max-[600px]:sr-only">{' / '}</span>
+                          {formatTime(
+                            editMap
+                              ? editMap.durationUs
+                              : project.trim.endUs - project.trim.startUs,
+                          )}
+                        </span>
+                      </span>
+                      <Slider
+                        thumbLabel="Playhead"
+                        className="min-w-8 max-w-52 flex-1"
+                        min={project.trim.startUs}
+                        max={project.trim.endUs}
+                        step={us(0.01)}
+                        value={clamp(time, project.trim.startUs, project.trim.endUs)}
+                        onValueChange={(v) => seek(v as number)}
+                      />
+                    </div>
+                    <span className="flex items-center @xl:gap-1">
+                      <IconAction
+                        size="icon-sm"
+                        icon={SkipBack}
+                        label="Jump to start"
+                        shortcut="Home"
+                        onClick={() => seek(project.trim.startUs)}
+                      />
+                      <IconAction
+                        size="icon-sm"
+                        icon={StepBack}
+                        label="Previous frame"
+                        shortcut="←"
+                        onClick={() => {
+                          video.current?.pause();
+                          seek(timeRef.current - FRAME_US);
+                        }}
+                      />
+                      <IconAction
+                        icon={playing ? Pause : Play}
+                        label={playing ? 'Pause preview' : 'Play preview'}
+                        shortcut="Space"
+                        onClick={togglePlay}
+                      />
+                      <IconAction
+                        size="icon-sm"
+                        icon={StepForward}
+                        label="Next frame"
+                        shortcut="→"
+                        onClick={() => {
+                          video.current?.pause();
+                          seek(timeRef.current + FRAME_US);
+                        }}
+                      />
+                      <IconAction
+                        size="icon-sm"
+                        icon={SkipForward}
+                        label="Jump to end"
+                        shortcut="End"
+                        onClick={() => seek(project.trim.endUs)}
+                      />
+                    </span>
+
+                    <div className="flex items-center justify-end @xl:gap-1">
+                      <IconAction
+                        size="icon-sm"
+                        icon={muted || volume === 0 ? VolumeX : Volume2}
+                        label={muted ? 'Unmute preview' : 'Mute preview'}
+                        disabled={!hasPreviewAudio}
+                        onClick={() => setMuted(!muted)}
+                      />
+                      <Slider
+                        thumbLabel="Preview volume"
+                        className="mr-1 w-8 @xl:w-12 @3xl:w-20"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        disabled={!hasPreviewAudio}
+                        value={muted ? 0 : volume}
+                        onValueChange={(v) => {
+                          setVolume(v as number);
+                          setMuted(false);
+                        }}
+                      />
+
+                      <Choice
+                        label="Playback speed"
+                        value={String(rate)}
+                        options={[0.5, 1, 1.5, 2].map((r) => ({ id: String(r), label: `${r}×` }))}
+                        onChange={(v) => setRate(Number(v))}
+                        size="sm"
+                        className="w-[4.5rem] shrink-0"
+                      />
+                      <IconAction
+                        size="icon-sm"
+                        icon={Repeat}
+                        label="Loop playback"
+                        active={loop}
+                        onClick={() => setLoop(!loop)}
+                      />
+                      <IconAction
+                        size="icon-sm"
+                        icon={Maximize}
+                        label="Fullscreen preview"
+                        onClick={() => {
+                          if (document.fullscreenElement) void document.exitFullscreen();
+                          else void stageFrame.current?.requestFullscreen().catch(() => {});
+                        }}
+                      />
+                    </div>
+                  </div>
+                </section>
+              </ResizablePanel>
+              <ResizableHandle withHandle />
+              <ResizablePanel
+                id="inspector"
+                panelRef={inspector}
+                defaultSize="380px"
+                groupResizeBehavior="preserve-pixel-size"
+                minSize="360px"
+                maxSize="560px"
+                collapsible
+                collapsedSize="68px"
+                onResize={(size) => setInspectorOpen(size.inPixels > 80)}
+              >
+                <div className="flex h-full bg-card">
+                  <nav
+                    aria-label="Editor panels"
+                    className="flex h-full w-[4.25rem] shrink-0 flex-col items-center overflow-y-auto p-1 [scrollbar-width:none]"
+                  >
+                    {rail.map((r) => (
+                      <RailButton
+                        key={r.id}
+                        icon={r.icon}
+                        label={r.label}
+                        active={panel === r.id && inspectorOpen}
+                        onClick={() => togglePanel(r.id)}
+                      />
+                    ))}
+                    <span className="flex-1" />
+                    <IconAction
+                      icon={HelpCircle}
+                      label="Shortcuts and help"
+                      side="left"
+                      size="icon-sm"
+                      active={panel === 'help' && inspectorOpen}
+                      onClick={() => togglePanel('help')}
+                    />
+                    <IconAction
+                      icon={inspectorOpen ? PanelRightClose : PanelRightOpen}
+                      label={inspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
+                      side="left"
+                      size="icon-sm"
+                      onClick={() =>
+                        inspectorOpen ? inspector.current?.collapse() : inspector.current?.expand()
+                      }
+                    />
+                  </nav>
+                  <aside
+                    aria-label={`${panel} settings`}
+                    className={cn(
+                      'flex min-w-0 flex-1 flex-col overflow-hidden border-l',
+                      !inspectorOpen && 'hidden',
+                    )}
+                  >
+                    <header className="flex h-10 shrink-0 items-center border-b px-4">
+                      <h2 className="text-base font-medium">
+                        {
+                          {
+                            style: 'Style',
+                            zoom: 'Zoom',
+                            segment: 'Segment',
+                            crop: 'Crop',
+                            clip: 'Clip',
+                            camera: 'Camera',
+                            help: 'Help',
+                          }[panel]
+                        }
+                      </h2>
+                    </header>
+                    <ScrollArea key={panel} className="min-h-0 flex-1">
+                      <div className="pb-4">
+                        {panel === 'style' && (
+                          <StylePanel
+                            presetsTrigger={presetsTrigger}
+                            project={project}
+                            update={update}
+                            webglMissing={stageMissing}
+                            recording={data.recording}
+                            customImage={customImage}
+                            onPickImage={(f) =>
+                              void saveBackgroundImage(f)
+                                .then((mediaRef) =>
+                                  update((p) => ({
+                                    ...p,
+                                    composition: {
+                                      ...p.composition,
+                                      background: { type: 'custom', mediaRef, blur: 'none' },
+                                    },
+                                  })),
+                                )
+                                .catch((e) => toast.error(errorText(e)))
+                            }
+                          />
+                        )}
+                        {panel === 'zoom' && (
+                          <ZoomPanel
                             project={project}
                             recording={data.recording}
-                            selected={selectedSegments}
+                            selected={selectedZooms}
+                            time={time}
+                            camera={cam}
+                            pointer={camera?.pointer(time)}
                             minimapRef={minimapRef}
                             update={update}
                             preview={preview}
+                            cancelPreview={cancelPreview}
                             onDelete={deleteSelected}
+                            onRegenerate={regenerate}
                           />
-                        ) : (
-                          <p className="py-4 text-sm text-muted-foreground">
-                            Select a segment on the timeline, or add one with{' '}
-                            <strong>Add segment</strong>.
-                          </p>
-                        ))}
-                      {panel === 'crop' && (
-                        <CropPanel
-                          project={project}
-                          recording={data.recording}
-                          fullmapRef={fullmapRef}
-                          update={update}
-                          preview={preview}
-                        />
-                      )}
-                      {panel === 'clip' && (
-                        <ClipPanel project={project} recording={data.recording} update={update} />
-                      )}
-                      {panel === 'camera' && data.recording.camera && (
-                        <CameraPanel
-                          project={project}
-                          update={update}
-                          onAddSegment={() => addAt('camera', timeRef.current)}
-                        />
-                      )}
-                      {panel === 'help' && <HelpPanel />}
-                    </div>
-                  </ScrollArea>
-                </aside>
-              </div>
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        </ResizablePanel>
-        <ResizableHandle withHandle className="my-1.5 bg-transparent" />
-        <ResizablePanel id="timeline" defaultSize="36%" minSize="160px">
-          <Timeline
-            project={project}
-            recording={data.recording}
-            events={data.events}
-            file={data.file}
-            time={time}
-            playing={playing}
-            selected={selected}
-            fitSignal={fitSignal}
-            actions={timelineActions}
-            onSelect={select}
-            onSeek={seek}
-            onPreview={setProject}
-            onCommit={(next) => commit(next)}
-            onCancel={cancelPreview}
-            onAddAt={(at) => addAt('zoom', at)}
-            toolbar={
-              <>
-                <AddMenu onAdd={(kind) => addAt(kind, time)} camera={!!data.recording.camera} />
-                <span aria-hidden className="mx-1.5 h-5 w-px bg-border" />
-                <IconAction
-                  icon={SquareSplitHorizontal}
-                  label="Split segment"
-                  shortcut="S"
-                  onClick={split}
-                />
-                <IconAction
-                  icon={Trash2}
-                  label="Delete selected segments"
-                  shortcut="Del"
-                  disabled={!selected.length}
-                  onClick={deleteSelected}
-                />
-                <IconAction icon={RefreshCw} label="Regenerate auto zoom" onClick={regenerate} />
-                <IconAction icon={Sparkles} label="Smart trim" onClick={() => setSmartOpen(true)} />
-              </>
-            }
-          />
-        </ResizablePanel>
-      </ResizablePanelGroup>
+                        )}
+                        {panel === 'segment' &&
+                          (selectedSegments.length ? (
+                            <SegmentPanel
+                              project={project}
+                              recording={data.recording}
+                              selected={selectedSegments}
+                              minimapRef={minimapRef}
+                              update={update}
+                              preview={preview}
+                              cancelPreview={cancelPreview}
+                              onDelete={deleteSelected}
+                            />
+                          ) : (
+                            <Empty>
+                              <EmptyDescription>
+                                Select a segment on the timeline or use Add segment.
+                              </EmptyDescription>
+                            </Empty>
+                          ))}
+                        {panel === 'crop' && (
+                          <CropPanel
+                            project={project}
+                            recording={data.recording}
+                            fullmapRef={fullmapRef}
+                            update={update}
+                            preview={preview}
+                            cancelPreview={cancelPreview}
+                          />
+                        )}
+                        {panel === 'clip' && (
+                          <ClipPanel project={project} recording={data.recording} update={update} />
+                        )}
+                        {panel === 'camera' && data.recording.camera && (
+                          <CameraPanel
+                            project={project}
+                            update={update}
+                            onAddSegment={() => addAt('camera', timeRef.current)}
+                          />
+                        )}
+                        {panel === 'help' && <HelpPanel />}
+                      </div>
+                    </ScrollArea>
+                  </aside>
+                </div>
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          </ResizablePanel>
+          <ResizableHandle withHandle />
+          <ResizablePanel
+            id="timeline"
+            defaultSize="272px"
+            groupResizeBehavior="preserve-pixel-size"
+            minSize="160px"
+          >
+            <Timeline
+              project={project}
+              recording={data.recording}
+              events={data.events}
+              file={data.file}
+              time={time}
+              playing={playing}
+              selected={selected}
+              fitSignal={fitSignal}
+              actions={timelineActions}
+              onSelect={select}
+              onSeek={seek}
+              onPreview={setProject}
+              onCommit={(next) => commit(next)}
+              onCancel={cancelPreview}
+              onAddAt={(at) => addAt('zoom', at)}
+              toolbar={
+                <>
+                  <IconAction
+                    icon={Undo2}
+                    label="Undo"
+                    shortcut="Ctrl Z"
+                    disabled={!history.current.length}
+                    onClick={undo}
+                  />
+                  <IconAction
+                    icon={Redo2}
+                    label="Redo"
+                    shortcut="Ctrl ⇧ Z"
+                    disabled={!future.current.length}
+                    onClick={redo}
+                  />
+                  <Separator orientation="vertical" className="mx-1 my-1" />
+                  <AddMenu onAdd={(kind) => addAt(kind, time)} camera={!!data.recording.camera} />
+                  <Separator orientation="vertical" className="mx-1 my-1" />
+                  <IconAction
+                    icon={SquareSplitHorizontal}
+                    label="Split segment"
+                    shortcut="S"
+                    onClick={split}
+                  />
+                  <IconAction
+                    icon={Trash2}
+                    label="Delete selected segments"
+                    shortcut="Del"
+                    disabled={!selected.length}
+                    onClick={deleteSelected}
+                  />
+                  <IconAction icon={RefreshCw} label="Regenerate auto zoom" onClick={regenerate} />
+                  <IconAction
+                    icon={Sparkles}
+                    label="Smart trim"
+                    onClick={() => setSmartOpen(true)}
+                  />
+                </>
+              }
+            />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </main>
       <ExportDialog
         open={exportOpen}
         project={project}

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * Fetches shadcn/ui (MIT) Base UI components in the "base-maia" style into src/components/ui.
+ * Fetches shadcn/ui (MIT) Base UI components in the "base-nova" style into src/components/ui.
  *
  *   node scripts/shadcn-add.mjs select menubar toggle-group
  *
  * Why not `npx shadcn add`: the CLI package's dependency tree fails `npm audit` and it rewrites
  * project files beyond the components. This script does the two transforms the CLI would:
- *   - icon placeholders become Hugeicons (`<HugeiconsIcon icon={Name} />`, free MIT set);
+ *   - icon placeholders become Hugeicons (free MIT set) via src/components/app/icons.tsx;
  *   - registry/"cn" imports become this project's paths.
+ * Re-export new icon names in app/icons.tsx when adding more components.
  * Registry dependencies are fetched recursively. npm dependencies are only reported. Provenance is
  * recorded in src/components/ui/registry.json; re-apply any listed local changes after a re-fetch.
  */
@@ -15,7 +16,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const style = 'base-maia';
+const style = 'base-nova';
 const base = `https://ui.shadcn.com/r/styles/${style}`;
 const ledgerPath = join(root, 'src/components/ui/registry.json');
 const ledger = existsSync(ledgerPath)
@@ -32,13 +33,11 @@ function icons(code) {
     const rest = attrs
       .replace(/\s*(lucide|tabler|hugeicons|phosphor|remixicon)="[^"]*"/g, '')
       .trim();
-    return `<HugeiconsIcon icon={${name}} strokeWidth={2}${rest ? ` ${rest}` : ''} />`;
+    return `<HugeiconsIcon icon={${name}} size={16} strokeWidth={1.75}${rest ? ` ${rest}` : ''} />`;
   });
   code = code.replace(/^import \{ IconPlaceholder \} from ".*"\n/m, '');
   if (used.size) {
-    const imports =
-      `import { HugeiconsIcon } from '@hugeicons/react';\n` +
-      `import { ${[...used].sort().join(', ')} } from '@hugeicons/core-free-icons';\n`;
+    const imports = `import { HugeiconsIcon, ${[...used].sort().join(', ')} } from '@/src/components/app/icons';\n`;
     // After the last import statement.
     const last = [...code.matchAll(/^import [\s\S]*?from ["'][^"']+["'];?\n/gm)].at(-1);
     const at = last ? last.index + last[0].length : 0;
@@ -91,6 +90,6 @@ async function add(name) {
 for (const name of process.argv.slice(2)) await add(name);
 writeFileSync(
   ledgerPath,
-  `${JSON.stringify({ license: 'MIT (shadcn/ui, Copyright (c) 2023 shadcn)', style, ...ledger }, null, 2)}\n`,
+  `${JSON.stringify({ license: 'MIT (shadcn/ui, Copyright (c) 2023 shadcn)', ...ledger, style }, null, 2)}\n`,
 );
 console.log(`npm dependencies referenced: ${[...npm].sort().join(' ') || '(none)'}`);

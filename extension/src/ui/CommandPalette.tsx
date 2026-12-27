@@ -1,5 +1,7 @@
 import {
   Crop,
+  Layers,
+  Video,
   Download,
   HelpCircle,
   Maximize2,
@@ -24,11 +26,10 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
   CommandShortcut,
 } from '@/src/components/ui/command';
 import type { ItemKind } from '../domain/segments';
-import { KIND_INFO } from './kinds';
+import { addableKinds, KIND_INFO } from './kinds';
 
 export type PaletteActions = {
   add: (kind: ItemKind | 'crop') => void;
@@ -37,7 +38,7 @@ export type PaletteActions = {
   undo: () => void;
   redo: () => void;
   regenerate: () => void;
-  panel: (panel: 'style' | 'zoom' | 'crop' | 'clip' | 'camera' | 'help') => void;
+  panel: (panel: 'style' | 'zoom' | 'segment' | 'crop' | 'clip' | 'camera' | 'help') => void;
   exportVideo: () => void;
   smartTrim: () => void;
   fitTimeline: () => void;
@@ -83,26 +84,24 @@ export function CommandPalette({
       open={open}
       onOpenChange={onOpenChange}
       title="Command palette"
+      className="top-[20vh] sm:max-w-md"
       description="Search editor actions"
     >
       {/* cmdk needs its own root; its `label` names the search input for assistive technology. */}
-      <Command label="Search commands" className="p-2 shadow-none">
-        <CommandInput placeholder="Type a command or search…" />
-        <CommandList>
+      <Command label="Search commands">
+        <CommandInput placeholder="Search commands…" />
+        <CommandList className="max-h-[min(21.5rem,65vh)]">
           <CommandEmpty>No matching command.</CommandEmpty>
           <CommandGroup heading="Add">
-            {(Object.keys(KIND_INFO) as (ItemKind | 'crop')[])
-              .filter((kind) => hasCamera || kind !== 'camera')
-              .map((kind) =>
-                item(
-                  KIND_INFO[kind].icon,
-                  `Add ${KIND_INFO[kind].label.toLowerCase()}`,
-                  () => actions.add(kind),
-                  kind === 'zoom' ? 'A' : undefined,
-                ),
-              )}
+            {addableKinds(hasCamera).map((kind) =>
+              item(
+                KIND_INFO[kind].icon,
+                `Add ${KIND_INFO[kind].label.toLowerCase()}`,
+                () => actions.add(kind),
+                kind === 'zoom' ? 'A' : undefined,
+              ),
+            )}
           </CommandGroup>
-          <CommandSeparator />
           <CommandGroup heading="Edit">
             {item(SquareSplitHorizontal, 'Split segment at playhead', actions.split, 'S')}
             {item(Trash2, 'Delete selected segments', actions.remove, 'Del', !hasSelection)}
@@ -112,16 +111,16 @@ export function CommandPalette({
             {item(Sparkles, 'Smart trim', actions.smartTrim)}
             {item(Maximize2, 'Fit timeline', actions.fitTimeline, 'Ctrl 0')}
           </CommandGroup>
-          <CommandSeparator />
           <CommandGroup heading="Go to">
             {item(SlidersHorizontal, 'Style panel', () => actions.panel('style'))}
             {item(ZoomIn, 'Zoom panel', () => actions.panel('zoom'))}
+            {item(Layers, 'Segment panel', () => actions.panel('segment'))}
+            {hasCamera && item(Video, 'Camera panel', () => actions.panel('camera'))}
             {item(Crop, 'Crop panel', () => actions.panel('crop'))}
             {item(Scissors, 'Clip panel', () => actions.panel('clip'))}
             {item(HelpCircle, 'Keyboard shortcuts', () => actions.panel('help'))}
             {item(Download, 'Export video', actions.exportVideo)}
           </CommandGroup>
-          <CommandSeparator />
           <CommandGroup heading="Theme">
             {item(Sun, 'Light theme', () => actions.theme('light'))}
             {item(Moon, 'Dark theme', () => actions.theme('dark'))}

@@ -12,14 +12,13 @@ function showCountdown(id: string, seconds: number) {
   host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none';
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>
-    .veil{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;
-      background:rgba(15,23,42,.35);font:600 16px/1.4 system-ui,sans-serif;color:#fff}
-    .n{display:grid;place-items:center;width:168px;height:168px;border-radius:50%;
-      background:rgba(15,23,42,.78);font-size:88px;font-weight:700;box-shadow:0 20px 60px rgba(0,0,0,.35);
-      animation:pop 1s ease-out infinite}
-    p{margin:0;padding:6px 14px;border-radius:999px;background:rgba(15,23,42,.78)}
-    @keyframes pop{0%{transform:scale(1.12)}30%{transform:scale(1)}}
-    @media (prefers-reduced-motion:reduce){.n{animation:none}}
+    .veil{position:fixed;inset:0;display:grid;place-content:center;justify-items:stretch;
+      background:rgb(0 0 0 / .35);font:400 13px/20px "Geist Variable",system-ui,sans-serif;
+      color:oklch(.96 0 0);text-align:center}
+    .n,p{margin:0;background:oklch(.19 0 0)}
+    .n{padding:16px 16px 4px;border-radius:8px 8px 0 0;
+      font:500 56px/64px "Geist Mono Variable",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+    p{padding:0 16px 16px;border-radius:0 0 8px 8px}
   </style><div class="veil" role="status" aria-live="assertive"><div class="n">${seconds}</div>
   <p>Recording starts soon · Esc to cancel</p></div>`;
   document.documentElement.append(host);

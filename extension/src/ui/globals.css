@@ -4,132 +4,73 @@
 @import 'tw-animate-css';
 @import './shadcn-tailwind.css';
 
-/* Font candidates (OFL, bundled, Latin subsets only). The user picks one; the rest get removed. */
-@import '@fontsource/fredoka/latin-500.css';
-@import '@fontsource/fredoka/latin-600.css';
-@import '@fontsource/nunito/latin-400.css';
-@import '@fontsource/nunito/latin-600.css';
-@import '@fontsource/nunito/latin-700.css';
-@import '@fontsource/nunito-sans/latin-400.css';
-@import '@fontsource/nunito-sans/latin-600.css';
-@import '@fontsource/nunito-sans/latin-700.css';
-@import '@fontsource/baloo-2/latin-600.css';
-@import '@fontsource/baloo-2/latin-700.css';
-@import '@fontsource/quicksand/latin-500.css';
-@import '@fontsource/quicksand/latin-700.css';
-@import '@fontsource/lexend/latin-400.css';
-@import '@fontsource/lexend/latin-600.css';
+@import '@fontsource-variable/geist/index.css';
+@import '@fontsource-variable/geist-mono/index.css';
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Lensprout "Coral Playground" palette tokens,
- * in shadcn names. Light: cream background, warm surfaces, purple text, deep coral primary.
- * Dark: aubergine background, plum surfaces, cream text, light coral primary. Coral #E86A47 on
- * cream is decorative only (2.9:1); text and buttons use the AA tones.
- */
 :root {
-  --radius: 0.875rem;
-  --background: #fff4e5;
-  --foreground: #453d70;
-  --card: #fffcf7;
-  --card-foreground: #453d70;
-  --popover: #fffcf7;
-  --popover-foreground: #453d70;
-  --primary: #b94025;
-  --primary-foreground: #fff4e5;
-  --secondary: #f7e9d6;
-  --secondary-foreground: #453d70;
-  --muted: #f8ecdc;
-  --muted-foreground: #6c6182;
-  --accent: #fce2d8;
-  --accent-foreground: #9e3620;
-  --destructive: #b42318;
-  --border: #e7dcce;
-  /* shadcn: --input is the field border (fields fill with input/30). */
-  --input: #e2d4c1;
-  --ring: #e86a47;
-  --chart-1: #e86a47;
-  --chart-2: #fabd62;
-  --chart-3: #a6bfa0;
-  --chart-4: #7a63a8;
-  --chart-5: #453d70;
-  --brand: #e86a47;
-  --brand-apricot: #fabd62;
-  --brand-purple: #453d70;
-  --brand-sage: #a6bfa0;
-  --brand-cream: #fff4e5;
-  --stage: #f4e6d2;
-  --stage-check: #ecdcc6;
-  --seg-zoom: #7a63a8;
-  --seg-cut: #d45535;
-  --seg-speed: #9c4f86;
-  --seg-audio: #5c8a55;
-  --seg-text: #a8680c;
-  --seg-blur: #6b6a7e;
-  --seg-camera: #c2477a;
-  --trim: #e09a2c;
-  --app-font-body: 'Nunito', system-ui, sans-serif;
-  --app-font-heading: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --radius: 0.5rem;
+  --background: oklch(0.985 0 0);
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --foreground: oklch(0.19 0 0);
+  --primary: oklch(0.22 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.96 0 0);
+  --muted-foreground: oklch(0.49 0 0);
+  --border: oklch(0.915 0 0);
+  --input: oklch(0.88 0 0);
+  --ring: oklch(0.62 0 0);
+  --destructive: oklch(0.55 0.21 27);
+  --brand: oklch(0.57 0.18 35);
+  --brand-foreground: white;
+  --stage: oklch(0.94 0 0);
+  --segment-lightness: 0.5;
 }
 
 .dark {
-  --background: #1e1930;
-  --foreground: #fff4e5;
-  --card: #29223f;
-  --card-foreground: #fff4e5;
-  --popover: #2d2645;
-  --popover-foreground: #fff4e5;
-  --primary: #ff8965;
-  --primary-foreground: #241c37;
-  --secondary: #332a4c;
-  --secondary-foreground: #fff4e5;
-  --muted: #2f2847;
-  --muted-foreground: #c7bedc;
-  --accent: #40304a;
-  --accent-foreground: #ff9d7f;
-  --destructive: #ff9a8c;
-  --border: #463c5c;
-  --input: #4b4064;
-  --ring: #ff8965;
-  --brand: #ff8965;
-  --stage: #191427;
-  --stage-check: #211b33;
-  --seg-zoom: #b6a2e0;
-  --seg-cut: #ff8965;
-  --seg-speed: #e09bcb;
-  --seg-audio: #a6bfa0;
-  --seg-text: #fabd62;
-  --seg-blur: #a9a7bd;
-  --seg-camera: #f28fb6;
-  --trim: #fabd62;
+  --background: oklch(0.155 0 0);
+  --card: oklch(0.19 0 0);
+  --popover: oklch(0.215 0 0);
+  --foreground: oklch(0.96 0 0);
+  --primary: oklch(0.94 0 0);
+  --primary-foreground: oklch(0.19 0 0);
+  --muted: oklch(0.255 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --border: oklch(1 0 0 / 0.1);
+  --input: oklch(1 0 0 / 0.16);
+  --ring: oklch(0.6 0 0);
+  --destructive: oklch(0.7 0.18 24);
+  --brand: oklch(0.7 0.17 38);
+  --brand-foreground: oklch(0.19 0 0);
+  --stage: oklch(0.125 0 0);
+  --segment-lightness: 0.77;
 }
 
-/* Font pairings for the View → Font switcher (data-font on <html>). */
-html[data-font='nunito'] {
-  --app-font-heading: 'Nunito', system-ui, sans-serif;
-}
-html[data-font='baloo'] {
-  --app-font-body: 'Nunito Sans', system-ui, sans-serif;
-  --app-font-heading: 'Baloo 2', 'Nunito Sans', system-ui, sans-serif;
-}
-html[data-font='quicksand'] {
-  --app-font-body: 'Nunito Sans', system-ui, sans-serif;
-  --app-font-heading: 'Quicksand', 'Nunito Sans', system-ui, sans-serif;
-}
-html[data-font='lexend'] {
-  --app-font-body: 'Lexend', system-ui, sans-serif;
-  --app-font-heading: 'Lexend', system-ui, sans-serif;
-}
-html[data-font='system'] {
-  --app-font-body: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --app-font-heading: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+:root,
+.dark {
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --accent: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --seg-zoom: oklch(var(--segment-lightness) 0.105 254);
+  --seg-cut: oklch(var(--segment-lightness) 0.105 20);
+  --seg-speed: oklch(var(--segment-lightness) 0.105 304);
+  --seg-audio: oklch(var(--segment-lightness) 0.105 150);
+  --seg-text: oklch(var(--segment-lightness) 0.105 83);
+  --seg-blur: oklch(var(--segment-lightness) 0.105 200);
+  --seg-camera: oklch(var(--segment-lightness) 0.105 350);
 }
 
 @theme inline {
-  --font-sans: var(--app-font-body);
-  --font-heading: var(--app-font-heading);
-  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --text-control: 0.8125rem;
+  --text-control--line-height: 1.125rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -148,18 +89,9 @@ html[data-font='system'] {
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  --color-brand-foreground: var(--brand-foreground);
   --color-brand: var(--brand);
-  --color-brand-apricot: var(--brand-apricot);
-  --color-brand-purple: var(--brand-purple);
-  --color-brand-sage: var(--brand-sage);
-  --color-brand-cream: var(--brand-cream);
   --color-stage: var(--stage);
-  --color-trim: var(--trim);
   --color-seg-zoom: var(--seg-zoom);
   --color-seg-cut: var(--seg-cut);
   --color-seg-speed: var(--seg-speed);
@@ -167,8 +99,8 @@ html[data-font='system'] {
   --color-seg-text: var(--seg-text);
   --color-seg-blur: var(--seg-blur);
   --color-seg-camera: var(--seg-camera);
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 4px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
@@ -187,15 +119,16 @@ html[data-font='system'] {
     color-scheme: dark;
   }
   body {
-    @apply min-h-screen bg-background font-sans text-sm text-foreground antialiased;
+    @apply min-h-screen bg-background text-foreground antialiased;
   }
   h1,
   h2,
   h3,
   .font-heading {
-    font-family: var(--app-font-heading);
+    font-family: var(--font-sans);
   }
-  kbd {
+  kbd,
+  output {
     font-family: var(--font-mono);
   }
   /*
@@ -224,36 +157,66 @@ html[data-font='system'] {
   }
 }
 
+/* Chrome injects an unlayered body font on extension pages. */
+html body {
+  @apply font-sans text-sm;
+}
+
 @layer components {
-  /* Checkerboard behind the preview canvas. */
-  .stage-checker {
-    background-color: var(--stage);
-    background-image:
-      linear-gradient(45deg, var(--stage-check) 25%, transparent 25%),
-      linear-gradient(-45deg, var(--stage-check) 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, var(--stage-check) 75%),
-      linear-gradient(-45deg, transparent 75%, var(--stage-check) 75%);
-    background-size: 18px 18px;
-    background-position:
-      0 0,
-      0 9px,
-      9px -9px,
-      -9px 0;
+  /* Geometry must be available synchronously for pointer-anchored zoom, even when the
+     reduced-motion rule below assigns a tiny duration to every element. */
+  .timeline-scroll,
+  .timeline-scroll * {
+    transition-property: none;
   }
-  /* Timeline segment colors come from one --kind variable per segment type. */
+  .timeline-head::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    width: 12px;
+    height: 12px;
+    background: var(--brand);
+    clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+  }
+  .trim-handle::after {
+    content: '';
+    position: absolute;
+    inset: 30% 5px;
+    background: var(--primary-foreground);
+  }
+  .clip-cut {
+    background: repeating-linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--seg-cut) 55%, transparent) 0 4px,
+      color-mix(in oklab, var(--card) 65%, transparent) 4px 8px
+    );
+  }
   .segment {
     --kind: var(--seg-zoom);
-    background: color-mix(in oklab, var(--kind) 16%, var(--card));
-    border: 1.5px solid color-mix(in oklab, var(--kind) 55%, transparent);
-    color: color-mix(in oklab, var(--kind) 45%, var(--foreground));
-    border-radius: calc(var(--radius) - 2px);
+    --tint: 16%;
+    color: var(--foreground);
+    background-color: color-mix(in oklab, var(--kind) var(--tint), var(--card));
+    z-index: 2;
+    --edge: 3px;
+    --selection: 0px;
+    border-radius: var(--radius-sm);
+  }
+  .segment::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      inset var(--edge) 0 var(--kind),
+      inset 0 0 0 var(--selection) var(--foreground);
   }
   .segment[data-kind='cut'] {
     --kind: var(--seg-cut);
-    background: repeating-linear-gradient(
+    background-image: repeating-linear-gradient(
       135deg,
-      color-mix(in oklab, var(--kind) 10%, var(--card)) 0 8px,
-      color-mix(in oklab, var(--kind) 20%, var(--card)) 8px 16px
+      transparent 0 4px,
+      color-mix(in oklab, var(--kind) 18%, transparent) 4px 6px
     );
   }
   .segment[data-kind='speed'] {
@@ -271,28 +234,47 @@ html[data-font='system'] {
   .segment[data-kind='camera'] {
     --kind: var(--seg-camera);
   }
-  .segment[data-provenance='generated'] {
-    border-style: dashed;
-  }
-  .segment[aria-pressed='true'] {
-    border: 2px solid var(--kind);
-    background: color-mix(in oklab, var(--kind) 26%, var(--card));
-    /* The tinted selection background needs darker text for 4.5:1 (axe). */
-    color: color-mix(in oklab, var(--kind) 32%, var(--foreground));
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--kind) 22%, transparent);
-  }
-  .segment .handle::after {
+
+  /* A diamond identifies generated zooms, including when selected. */
+  .segment[data-provenance='generated']::before {
     content: '';
     position: absolute;
-    top: 30%;
-    bottom: 30%;
-    left: 4px;
-    width: 2px;
-    border-radius: 2px;
-    background: var(--kind);
-    opacity: 0.7;
+    inset-inline-start: 2px;
+    top: 3px;
+    width: 6px;
+    height: 6px;
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    background-color: currentColor;
+    pointer-events: none;
   }
-  .kind-dot {
+  .segment[aria-pressed='true'] {
+    --tint: 30%;
+    z-index: 3;
+    --edge: 4px;
+    --selection: 2px;
+  }
+  /* Extend narrow selected handles outward, leaving the middle third draggable. */
+  .segment [data-handle='start'] {
+    left: 0;
+  }
+  .segment [data-handle='end'] {
+    right: 0;
+  }
+  .segment[aria-pressed='true'] .handle {
+    min-width: 8px;
+  }
+  .segment[aria-pressed='true'] [data-handle='start'] {
+    left: min(0px, calc(100% / 3 - 8px));
+  }
+  .segment[aria-pressed='true'] [data-handle='end'] {
+    right: min(0px, calc(100% / 3 - 8px));
+  }
+  .segment:is(:hover, :focus-visible, [aria-pressed='true']) .handle::after {
+    content: '';
+    position: absolute;
+    inset-block: 33%;
+    left: calc(50% - 1px);
+    width: 2px;
     background: var(--kind);
   }
 }
@@ -309,6 +291,7 @@ html[data-font='system'] {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

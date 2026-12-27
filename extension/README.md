@@ -88,7 +88,7 @@ A single isolated click does not zoom.
 
 ## UI stack
 
-React 19 and Tailwind v4, with **shadcn/ui Base UI** components in the **base-maia** style, **Hugeicons** (free, MIT), sonner toasts, a cmdk palette, react-resizable-panels and a desktop-style **menubar**. The Lensprout look covers the palette, an SVG mascot and fonts bundled locally. Theme and font can be switched under View in the editor menu.
+React 19 and Tailwind v4, with **shadcn/ui Base UI** components in the **base-nova** style, **Hugeicons** (free, MIT), sonner toasts, a cmdk palette, react-resizable-panels and a desktop-style **menubar**. Colors, type, layout and copy rules are in [DESIGN](../docs/DESIGN.md); Geist and Geist Mono (OFL) are bundled locally. The theme can be switched in the header or under View in the editor menu.
 
 To add a component:
 
@@ -96,7 +96,7 @@ To add a component:
 node scripts/shadcn-add.mjs hover-card
 ```
 
-This fetches the base-maia item and its registry dependencies, swaps icon placeholders for Hugeicons and rewrites imports. It records provenance in `src/components/ui/registry.json`; re-apply the local changes listed there after a re-fetch. Do not install the `shadcn` npm package, because it fails `npm audit`.
+This fetches the base-nova item and its registry dependencies, swaps icon placeholders for Hugeicons and rewrites imports. It records provenance in `src/components/ui/registry.json`; re-apply the local changes listed there after a re-fetch. Do not install the `shadcn` npm package, because it fails `npm audit`.
 
 Extension icons are generated from the mascot by `scripts/build-icons.mjs`, which runs before build and zip.
 

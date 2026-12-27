@@ -1,25 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  Check,
-  Circle,
-  LibraryBig,
-  Pause,
-  Play,
-  Square,
-  TriangleAlert,
-} from '@/src/components/app/icons';
+import { Circle, LibraryBig, Pause, Play, Square, TriangleAlert } from '@/src/components/app/icons';
 import { CancelledError, startRecording, request } from '../../src/capture/record';
 import type { CaptureMode, Session, Message } from '../../src/domain/model';
 import { formatTime, errorText } from '../../src/lib/format';
 import { AppHeader, AppProviders, SwitchRow } from '../../src/components/app/app';
 import { Button, buttonVariants } from '../../src/components/ui/button';
-import { Card } from '../../src/components/ui/card';
-import { Badge } from '../../src/components/ui/badge';
+import { Skeleton } from '../../src/components/ui/skeleton';
 import { Kbd } from '../../src/components/ui/kbd';
 import { Spinner } from '../../src/components/ui/spinner';
 import { Alert, AlertDescription, AlertTitle } from '../../src/components/ui/alert';
-import { cn } from '../../src/lib/utils';
 import {
   DevicePanel,
   DEFAULT_PREFS,
@@ -28,7 +18,6 @@ import {
   savePrefs,
   type Prefs,
 } from './devices';
-import { Mascot } from '../../src/components/brand/brand';
 import '../../src/ui/globals.css';
 type Controller = Awaited<ReturnType<typeof startRecording>>;
 type State =
@@ -41,46 +30,6 @@ type State =
   | 'finalizing'
   | 'saved'
   | 'failed';
-
-function Step({
-  n,
-  title,
-  children,
-  done,
-  highlight,
-}: {
-  n: number;
-  title: string;
-  children: ReactNode;
-  done?: boolean;
-  highlight?: boolean;
-}) {
-  return (
-    <li>
-      <Card
-        className={cn(
-          'grid grid-cols-[3rem_1fr] gap-5 p-5 sm:grid-cols-[3.5rem_1fr] sm:p-6',
-          highlight &&
-            'border-green-200 bg-gradient-to-b from-accent to-card dark:border-green-900',
-        )}
-      >
-        <span
-          className={cn(
-            'grid size-12 place-items-center rounded-full border bg-card text-xl font-bold shadow-sm sm:size-14',
-            done && 'border-primary bg-primary text-primary-foreground',
-          )}
-          aria-hidden
-        >
-          {done ? <Check className="size-5" /> : n}
-        </span>
-        <div className="grid content-start gap-3">
-          <h2 className="mt-1 text-lg font-semibold">{title}</h2>
-          {children}
-        </div>
-      </Card>
-    </li>
-  );
-}
 
 function Recorder() {
   const [session, setSession] = useState<Session>();
@@ -222,8 +171,18 @@ function Recorder() {
       void v.play().catch(() => {});
     }
   }, [live]);
-  const ending = state === 'stopping' || state === 'finalizing' || state === 'saved';
-  const finished = state === 'preparing';
+  const setup = state === 'ready' || state === 'loading';
+  const status = {
+    loading: 'New recording',
+    ready: 'New recording',
+    preparing: prefs.countdown ? 'Counting down…' : 'Preparing capture…',
+    recording: 'Recording',
+    paused: 'Paused',
+    stopping: 'Saving recording…',
+    finalizing: 'Preparing your project…',
+    saved: 'Recording saved',
+    failed: 'Recording failed',
+  }[state];
   return (
     <div className="min-h-screen">
       <AppHeader>
@@ -231,126 +190,110 @@ function Recorder() {
           <LibraryBig /> Library
         </a>
       </AppHeader>
-      <main className="mx-auto grid w-full max-w-3xl gap-6 px-4 py-8 sm:py-12">
-        {live || ending ? (
-          <Card className="grid gap-5 p-5 sm:p-6">
-            <div className="flex items-center gap-3">
-              <Mascot
-                pose={state === 'recording' ? 'recording' : ending ? 'thinking' : 'idle'}
-                className="size-10"
+      <main className="mx-auto grid w-full max-w-xl gap-3 px-4 py-4 sm:py-6">
+        <div className="flex min-h-8 items-center justify-between gap-3">
+          <h1 className="flex items-center gap-2 text-xl font-semibold" aria-live="polite">
+            {state === 'recording' && <span className="size-2 rounded-full bg-brand" aria-hidden />}
+            {state === 'paused' && <Pause />}
+            {['preparing', 'stopping', 'finalizing'].includes(state) && <Spinner />}
+            {status}
+          </h1>
+          {!setup && (
+            <span className="time font-mono text-xl font-medium tabular-nums">
+              {formatTime(time).slice(0, 5)}
+            </span>
+          )}
+        </div>
+        {setup ? (
+          <div className="divide-y rounded-lg border bg-card">
+            <div className="grid grid-cols-1 gap-2 px-4 py-3">
+              <SwitchRow
+                label={
+                  mode === 'tab'
+                    ? 'Include tab audio'
+                    : 'Include system audio when Chrome offers it'
+                }
+                checked={audio}
+                onChange={(value) => setPrefs((p) => ({ ...p, audio: value }))}
               />
-              <Badge
-                variant={state === 'recording' ? 'destructive' : 'secondary'}
-                className="gap-1.5 px-2.5 py-1 text-sm"
-              >
-                {state === 'recording' ? (
-                  <span className="size-2 animate-pulse rounded-full bg-current" aria-hidden />
-                ) : ending ? (
-                  <Spinner className="size-3.5" />
+              {state === 'ready' && prefsLoaded ? (
+                <DevicePanel prefs={prefs} onChange={setPrefs} />
+              ) : (
+                <Skeleton className="h-28" />
+              )}
+            </div>
+            <div className="grid gap-3 p-4">
+              <p className="text-control text-muted-foreground">
+                {mode === 'tab' ? (
+                  'Only your previous tab is captured. Clicks and typing on the page trigger automatic zooms.'
                 ) : (
-                  <Pause className="size-3.5" aria-hidden />
-                )}
-                {state === 'finalizing'
-                  ? 'Preparing your project…'
-                  : ending
-                    ? 'Saving recording…'
-                    : state === 'paused'
-                      ? 'Paused'
-                      : 'Recording'}
-              </Badge>
-              <span className="flex-1" />
-              <span className="time font-mono text-3xl font-semibold tabular-nums">
-                {formatTime(time).slice(0, 5)}
-              </span>
-            </div>
-            <video
-              ref={video}
-              muted
-              playsInline
-              className="max-h-[52vh] w-full rounded-xl bg-black"
-            />
-            <div className="flex flex-wrap justify-center gap-3">
-              <Button variant="outline" size="lg" disabled={!live} onClick={pause}>
-                {state === 'paused' ? <Play /> : <Pause />}
-                {state === 'paused' ? 'Resume recording' : 'Pause recording'}
-              </Button>
+                  <>
+                    Choose a screen or window, then click{' '}
+                    <strong className="font-medium text-foreground">Hide</strong> on Chrome’s
+                    sharing bar. Auto zoom follows clicks and typing on Chrome pages.
+                  </>
+                )}{' '}
+                Stop from this pinned tab or the Lensprout toolbar button.
+              </p>
               <Button
-                variant="destructive"
+                variant="record"
                 size="lg"
-                className="bg-destructive text-white hover:bg-destructive/90"
-                disabled={!live}
-                onClick={() => {
-                  setState('stopping');
-                  controller.current?.stop();
-                }}
+                disabled={state !== 'ready' || !prefsLoaded}
+                onClick={start}
               >
-                <Square className="fill-current" /> Stop & open editor
+                <Circle className="fill-current" /> Start recording
               </Button>
             </div>
-            <p className="text-center text-sm text-muted-foreground">
-              You can also stop with the Lensprout toolbar button or <Kbd>Ctrl</Kbd>{' '}
-              <Kbd>Shift</Kbd> <Kbd>Y</Kbd>. Keep this pinned tab open until the editor opens.
-            </p>
-          </Card>
+          </div>
+        ) : state === 'preparing' ? (
+          <p className="text-control text-muted-foreground">
+            You’ll return to your previous tab. Recording starts{' '}
+            {prefs.countdown ? `after a ${prefs.countdown}-second countdown` : 'immediately'}.
+          </p>
         ) : (
-          <>
-            <div className="grid justify-items-center gap-3">
-              <Mascot pose="idle" className="size-20" />
-              <h1 className="text-center text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-                Record your screen in <span className="text-primary">three simple steps</span>
-              </h1>
-            </div>
-            <ol className="grid gap-4">
-              <Step n={1} title="Set up sound, camera and countdown" done={finished} highlight>
-                <SwitchRow
-                  label={
-                    mode === 'tab'
-                      ? 'Include tab audio'
-                      : 'Include system audio when Chrome offers it'
-                  }
-                  checked={audio}
-                  onChange={(value) => setPrefs((p) => ({ ...p, audio: value }))}
-                />
-                {state === 'ready' && prefsLoaded && (
-                  <DevicePanel prefs={prefs} onChange={setPrefs} />
-                )}
-              </Step>
-              <Step
-                n={2}
-                title={mode === 'tab' ? 'Use the page as usual' : 'Hide the screen sharing bar'}
-              >
-                <p className="text-sm text-muted-foreground">
-                  {mode === 'tab'
-                    ? 'Only this tab is captured. Clicks and typing on the page become automatic zooms.'
-                    : 'Chrome shows a “sharing your screen” bar; click Hide so it stays out of your recording. Clicks and typing inside Chrome pages become automatic zooms.'}
-                </p>
-              </Step>
-              <Step n={3} title="Start recording">
-                <p className="text-sm text-muted-foreground">
-                  You will return to your previous tab and recording starts{' '}
-                  {prefs.countdown ? `after a ${prefs.countdown}-second countdown` : 'immediately'}.
-                  Stop from this pinned tab or with the Lensprout toolbar button.
-                </p>
+          state !== 'failed' && (
+            <>
+              <video
+                ref={video}
+                muted
+                playsInline
+                aria-label="Recording preview"
+                className="aspect-video max-h-[50vh] w-full rounded-lg bg-stage object-contain"
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="flex-1"
+                  disabled={!live}
+                  onClick={pause}
+                >
+                  {state === 'paused' ? <Play /> : <Pause />}
+                  {state === 'paused' ? 'Resume recording' : 'Pause recording'}
+                </Button>
                 <Button
                   size="lg"
-                  className="h-12 justify-self-start px-6 text-base"
-                  disabled={state !== 'ready'}
-                  onClick={start}
+                  className="flex-1"
+                  disabled={!live}
+                  onClick={() => {
+                    setState('stopping');
+                    controller.current?.stop();
+                  }}
                 >
-                  {state === 'preparing' ? (
-                    <Spinner />
-                  ) : (
-                    <Circle className="fill-red-500 text-red-500" />
-                  )}
-                  {state === 'preparing'
-                    ? prefs.countdown
-                      ? 'Counting down…'
-                      : 'Preparing capture…'
-                    : 'Start recording'}
+                  <Square className="fill-current" /> Stop & open editor
                 </Button>
-              </Step>
-            </ol>
-          </>
+              </div>
+              <p className="text-control text-muted-foreground">
+                {live && (
+                  <>
+                    {state === 'paused' ? 'Resume' : 'Stop'} with the Lensprout toolbar button or{' '}
+                    <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>Y</Kbd>.{' '}
+                  </>
+                )}
+                Keep this pinned tab open until the editor opens.
+              </p>
+            </>
+          )
         )}
         {error && (
           <Alert variant="destructive">
@@ -359,7 +302,7 @@ function Recorder() {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        <p className="text-center text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Up to 30 minutes per recording. Everything stays on this device.
         </p>
       </main>

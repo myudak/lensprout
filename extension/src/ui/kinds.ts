@@ -11,17 +11,21 @@ import {
 } from '@/src/components/app/icons';
 import type { ItemKind } from '../domain/segments';
 
-/** Display name, icon and color token for each timeline item type (and the project-wide crop). */
-export const KIND_INFO: Record<
-  ItemKind | 'crop',
-  { label: string; icon: LucideIcon; color: string }
-> = {
-  zoom: { label: 'Zoom', icon: ZoomIn, color: 'var(--seg-zoom)' },
-  cut: { label: 'Trim', icon: Scissors, color: 'var(--seg-cut)' },
-  crop: { label: 'Crop', icon: Crop, color: 'var(--primary)' },
-  speed: { label: 'Speed', icon: Gauge, color: 'var(--seg-speed)' },
-  audio: { label: 'Audio', icon: Volume2, color: 'var(--seg-audio)' },
-  text: { label: 'Text', icon: Type, color: 'var(--seg-text)' },
-  blur: { label: 'Blur', icon: EyeOff, color: 'var(--seg-blur)' },
-  camera: { label: 'Camera', icon: Video, color: 'var(--seg-camera)' },
+/** Display name and icon for each timeline item type (and the project-wide crop). */
+export const KIND_INFO: Record<ItemKind | 'crop', { label: string; icon: LucideIcon }> = {
+  zoom: { label: 'Zoom', icon: ZoomIn },
+  cut: { label: 'Trim', icon: Scissors },
+  crop: { label: 'Crop', icon: Crop },
+  speed: { label: 'Speed', icon: Gauge },
+  audio: { label: 'Audio', icon: Volume2 },
+  text: { label: 'Text', icon: Type },
+  blur: { label: 'Blur', icon: EyeOff },
+  camera: { label: 'Camera', icon: Video },
 };
+
+const kinds = Object.keys(KIND_INFO) as (keyof typeof KIND_INFO)[];
+
+/** Keep the timeline, Insert menu and command palette in sync with the recording. */
+export function addableKinds(hasCamera: boolean) {
+  return hasCamera ? kinds : kinds.filter((kind) => kind !== 'camera');
+}

@@ -1,142 +1,176 @@
 {
   "license": "MIT (shadcn/ui, Copyright (c) 2023 shadcn)",
-  "style": "base-maia",
+  "style": "base-nova",
   "items": {
     "accordion": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/accordion.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/accordion.json",
       "files": ["src/components/ui/accordion.tsx"]
     },
     "alert": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/alert.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/alert.json",
       "files": ["src/components/ui/alert.tsx"]
     },
     "button": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/button.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/button.json",
       "files": ["src/components/ui/button.tsx"]
     },
     "alert-dialog": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/alert-dialog.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/alert-dialog.json",
       "files": ["src/components/ui/alert-dialog.tsx"]
     },
     "badge": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/badge.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/badge.json",
       "files": ["src/components/ui/badge.tsx"]
     },
     "separator": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/separator.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/separator.json",
       "files": ["src/components/ui/separator.tsx"]
     },
-    "card": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/card.json",
-      "files": ["src/components/ui/card.tsx"]
-    },
     "input": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/input.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/input.json",
       "files": ["src/components/ui/input.tsx"]
     },
     "textarea": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/textarea.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/textarea.json",
       "files": ["src/components/ui/textarea.tsx"]
     },
     "input-group": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/input-group.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/input-group.json",
       "files": ["src/components/ui/input-group.tsx"]
     },
     "dialog": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/dialog.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/dialog.json",
       "files": ["src/components/ui/dialog.tsx"]
     },
     "command": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/command.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/command.json",
       "files": ["src/components/ui/command.tsx"]
     },
     "context-menu": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/context-menu.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/context-menu.json",
       "files": ["src/components/ui/context-menu.tsx"]
     },
     "dropdown-menu": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/dropdown-menu.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/dropdown-menu.json",
       "files": ["src/components/ui/dropdown-menu.tsx"]
     },
     "empty": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/empty.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/empty.json",
       "files": ["src/components/ui/empty.tsx"]
     },
     "label": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/label.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/label.json",
       "files": ["src/components/ui/label.tsx"]
     },
     "kbd": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/kbd.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/kbd.json",
       "files": ["src/components/ui/kbd.tsx"]
     },
     "menubar": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/menubar.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/menubar.json",
       "files": ["src/components/ui/menubar.tsx"]
     },
     "popover": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/popover.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/popover.json",
       "files": ["src/components/ui/popover.tsx"]
     },
     "progress": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/progress.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/progress.json",
       "files": ["src/components/ui/progress.tsx"]
     },
     "resizable": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/resizable.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/resizable.json",
       "files": ["src/components/ui/resizable.tsx"]
     },
     "scroll-area": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/scroll-area.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/scroll-area.json",
       "files": ["src/components/ui/scroll-area.tsx"]
     },
     "select": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/select.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/select.json",
       "files": ["src/components/ui/select.tsx"]
     },
     "skeleton": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/skeleton.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/skeleton.json",
       "files": ["src/components/ui/skeleton.tsx"]
     },
     "slider": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/slider.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/slider.json",
       "files": ["src/components/ui/slider.tsx"]
     },
     "sonner": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/sonner.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/sonner.json",
       "files": ["src/components/ui/sonner.tsx"]
     },
     "spinner": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/spinner.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/spinner.json",
       "files": ["src/components/ui/spinner.tsx"]
     },
     "switch": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/switch.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/switch.json",
       "files": ["src/components/ui/switch.tsx"]
     },
     "toggle": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/toggle.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/toggle.json",
       "files": ["src/components/ui/toggle.tsx"]
     },
     "toggle-group": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/toggle-group.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/toggle-group.json",
       "files": ["src/components/ui/toggle-group.tsx"]
     },
     "tooltip": {
-      "source": "https://ui.shadcn.com/r/styles/base-maia/tooltip.json",
+      "source": "https://ui.shadcn.com/r/styles/base-nova/tooltip.json",
       "files": ["src/components/ui/tooltip.tsx"]
     },
     "@magicui/animated-theme-toggler": {
       "source": "https://magicui.design/r/animated-theme-toggler.json",
       "license": "MIT (Magic UI)",
       "files": ["src/components/ui/animated-theme-toggler.tsx"]
+    },
+    "field": {
+      "source": "https://ui.shadcn.com/r/styles/base-nova/field.json",
+      "files": ["src/components/ui/field.tsx"]
+    },
+    "tabs": {
+      "source": "https://ui.shadcn.com/r/styles/base-nova/tabs.json",
+      "files": ["src/components/ui/tabs.tsx"]
+    },
+    "table": {
+      "source": "https://ui.shadcn.com/r/styles/base-nova/table.json",
+      "files": ["src/components/ui/table.tsx"]
+    },
+    "button-group": {
+      "source": "https://ui.shadcn.com/r/styles/base-nova/button-group.json",
+      "files": ["src/components/ui/button-group.tsx"]
+    },
+    "breadcrumb": {
+      "source": "https://ui.shadcn.com/r/styles/base-nova/breadcrumb.json",
+      "files": ["src/components/ui/breadcrumb.tsx"]
     }
   },
   "localChanges": {
-    "all": "Fetched by scripts/shadcn-add.mjs: icon placeholders → Hugeicons, imports → @/src paths; then Prettier.",
-    "slider": "thumbLabel prop (aria-label on thumbs); one thumb for a single number value; root w-full (overridable) instead of data-horizontal:w-full; largeStep = range/10.",
+    "all": "scripts/shadcn-add.mjs rewrites paths and uses 16px Hugeicons with a 1.75 stroke via app/icons. Controls and labels use 13px, shortcuts use Geist Mono and floating panels fade without zoom. Formatted with Prettier.",
+    "slider": "thumbLabel prop (aria-label on thumbs); one thumb for a single number value; root w-full (overridable) instead of data-horizontal:w-full; largeStep = range/10. Use an input-colored rail and 24px horizontal hit area.",
     "spinner": "props spread cast for HugeiconsIcon typing.",
-    "sonner": "useTheme from src/ui/theme instead of next-themes.",
-    "animated-theme-toggler": "lucide Sun/Moon → Hugeicons (src/components/app/icons); cn path; plain switch when prefers-reduced-motion; registry css (view-transition root) added to globals.css. Used controlled by ThemeProvider. onClick is composed (props spread first) so a Tooltip trigger cannot replace the toggle handler; the button comes from event.currentTarget instead of an internal ref, so a wrapper's ref (React 19 ref-as-prop) passes through untouched (an earlier merged inline ref re-attached every render and hung the page)."
+    "sonner": "useTheme from src/ui/theme instead of next-themes. Use the app font.",
+    "animated-theme-toggler": "lucide Sun/Moon → Hugeicons (src/components/app/icons); cn path; plain switch when prefers-reduced-motion; registry css (view-transition root) added to globals.css. Used controlled by ThemeProvider. onClick is composed (props spread first) so a Tooltip trigger cannot replace the toggle handler; the button comes from event.currentTarget instead of an internal ref, so a wrapper's ref (React 19 ref-as-prop) passes through untouched (an earlier merged inline ref re-attached every render and hung the page). Uses shadcn Button and a 150ms transition.",
+    "accordion": "Inspector heading and body spacing, compact 8px grid and neutral hover.",
+    "alert": "Keep actions in normal flow so long notices and actions wrap at popup widths.",
+    "button": "Record variant and rail size, pressed ghost state, flat outline, 16px icons and color feedback without vertical movement.",
+    "dialog": "Close button tooltip.",
+    "dropdown-menu": "Optional regionLabel names the portal landmark outside the trigger's page region.",
+    "context-menu": "Optional regionLabel names the portal landmark outside the trigger's page region.",
+    "empty": "16px title and unboxed icon.",
+    "menubar": "Flat 32px toolbar with full-height triggers.",
+    "select": "Constrain the trigger to its parent, truncate long values and allow wider menus with wrapping options.",
+    "switch": "18px height and contrasting off track and thumb.",
+    "tabs": "Muted foreground and an active border in place of shadow.",
+    "toggle": "Segmented, swatch and tile variants own their dimensions. Variant classes follow the standard size.",
+    "toggle-group": "Forward orientation to Base UI and provide a neutral inset segmented track.",
+    "progress": "Small corner radius.",
+    "scroll-area": "Small thumb radius. Remove unused React import.",
+    "badge": "Compact corners and 16px icons. Use a border for destructive badges.",
+    "skeleton": "Static placeholder without pulse.",
+    "command": "Keep title and description inside the dialog portal for accessible labelling."
   }
 }

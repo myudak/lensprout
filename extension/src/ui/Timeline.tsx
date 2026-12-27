@@ -10,6 +10,7 @@ import {
   SquareSplitHorizontal,
   Trash2,
   Video,
+  ZoomIn,
 } from '@/src/components/app/icons';
 import {
   CAMERA_LAYOUTS,
@@ -29,7 +30,8 @@ import { formatTime } from '@/src/lib/format';
 import { cn } from '@/src/lib/utils';
 import { Button } from '@/src/components/ui/button';
 import { Slider } from '@/src/components/ui/slider';
-import { Kbd } from '@/src/components/ui/kbd';
+import { ButtonGroup } from '@/src/components/ui/button-group';
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/src/components/ui/tooltip';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,14 +54,13 @@ import {
   ContextMenuTrigger,
 } from '@/src/components/ui/context-menu';
 import { IconAction } from '@/src/components/app/app';
-import { ZoomIn } from '@/src/components/app/icons';
-import { KIND_INFO } from './kinds';
+import { addableKinds, KIND_INFO } from './kinds';
 import { filmstrip } from './thumbs';
+import { INSET, pixelsPerSecond, rulerTicks } from './timeline-scale';
 
-export { KIND_INFO } from './kinds';
-const GUTTER = 18;
-/** Lane pitch in px (h-11 + gap); vertical drags change track every LANE pixels. */
-const LANE = 48;
+// The sticky labels sit beside the time canvas. Only the canvas scrolls past them.
+const LABEL_WIDTH = 80;
+const LANE = 40;
 /** mm:ss, with tenths when ticks are closer than a second. */
 const label = (t: number, step: number) => {
   const text = `${Math.floor(t / 60)
@@ -69,10 +70,6 @@ const label = (t: number, step: number) => {
     .padStart(2, '0')}`;
   return step < 1 ? `${text}.${Math.round((t % 1) * 10) % 10}` : text;
 };
-const STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
-const ADDABLE = Object.keys(KIND_INFO) as (ItemKind | 'crop')[];
-/** Camera segments need a webcam in the recording. */
-const addable = (camera: boolean) => ADDABLE.filter((k) => camera || k !== 'camera');
 export const LAYOUT_LABELS: Record<CameraLayout, string> = {
   hidden: 'Hidden',
   small: 'Small',
@@ -83,7 +80,7 @@ export const LAYOUT_LABELS: Record<CameraLayout, string> = {
   stacked: 'Stacked',
 };
 
-function itemText(project: Project, item: Item): string {
+function itemText(project: Project, item: Item, compact = false): string {
   if (item.kind === 'zoom') {
     const z = project.zooms.find((zoom) => zoom.id === item.id)!;
     return `${z.magnification.toFixed(1)}×`;
@@ -101,6 +98,7 @@ function itemText(project: Project, item: Item): string {
     case 'blur':
       return 'Blur';
     case 'camera':
+      if (compact) return s.layout === 'pip' ? 'Bubble' : LAYOUT_LABELS[s.layout];
       return `Camera ${LAYOUT_LABELS[s.layout].toLowerCase()}`;
   }
 }
@@ -123,42 +121,28 @@ export function AddMenu({
   camera?: boolean;
 }) {
   return (
-    <div className="flex">
+    <ButtonGroup aria-label="Insert">
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="secondary"
-              className="h-8 rounded-r-none bg-accent text-accent-foreground hover:bg-accent/80"
-            />
-          }
-        >
+        <DropdownMenuTrigger render={<Button variant="outline" />}>
           <Plus /> Add segment
         </DropdownMenuTrigger>
         <DropdownMenuContent
           side="top"
           align="start"
-          className="w-72 p-2"
+          className="w-48"
           aria-label="Add to timeline"
+          regionLabel="Timeline actions"
         >
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="px-2 pt-1 pb-2 text-xs font-medium text-muted-foreground">
-              Add to timeline
-            </DropdownMenuLabel>
-            <div className="grid grid-cols-2 gap-1">
-              {addable(camera).map((kind) => {
-                const Icon = KIND_INFO[kind].icon;
-                return (
-                  <DropdownMenuItem
-                    key={kind}
-                    onClick={() => onAdd(kind)}
-                    className="h-10 gap-2.5 rounded-lg bg-muted/60 px-3 text-sm"
-                  >
-                    <Icon style={{ color: KIND_INFO[kind].color }} /> {KIND_INFO[kind].label}
-                  </DropdownMenuItem>
-                );
-              })}
-            </div>
+            <DropdownMenuLabel>Add to timeline</DropdownMenuLabel>
+            {addableKinds(camera).map((kind) => {
+              const Icon = KIND_INFO[kind].icon;
+              return (
+                <DropdownMenuItem key={kind} onClick={() => onAdd(kind)}>
+                  <Icon /> {KIND_INFO[kind].label}
+                </DropdownMenuItem>
+              );
+            })}
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -166,11 +150,10 @@ export function AddMenu({
         icon={ZoomIn}
         label="Add zoom"
         shortcut="A"
-        variant="secondary"
-        className="h-8 rounded-l-none border-l border-background bg-accent text-accent-foreground hover:bg-accent/80"
+        variant="outline"
         onClick={() => onAdd('zoom')}
       />
-    </div>
+    </ButtonGroup>
   );
 }
 
@@ -240,39 +223,42 @@ export function Timeline({
     durationS = seconds(duration);
   const scroller = useRef<HTMLDivElement>(null),
     content = useRef<HTMLDivElement>(null),
-    drag = useRef<Drag | null>(null),
-    // Screen x (relative to the scroller) to keep fixed while zooming; null keeps the playhead fixed.
+    drag = useRef<(Drag & { pointerId: number }) | null>(null),
+    // Keep the pre-zoom offset. The browser may clamp scrollLeft as the canvas shrinks.
+    offset = useRef(0),
+    // Relative to the visible time canvas. Keyboard and slider zoom follow the playhead.
     anchor = useRef<number | null>(null);
   const [view, setView] = useState(800),
+    [scrollLeft, setScrollLeft] = useState(0),
     [scale, setScale] = useState(0),
     [strip, setStrip] = useState<string>(),
     [menu, setMenu] = useState<{ id?: string; atUs: number; track: number }>({ atUs: 0, track: 0 });
   useEffect(() => setScale(0), [fitSignal]);
   useLayoutEffect(() => {
     const el = scroller.current!;
-    const observer = new ResizeObserver(() => setView(el.clientWidth));
+    const observer = new ResizeObserver(() => setView(el.clientWidth - LABEL_WIDTH));
     observer.observe(el);
-    setView(el.clientWidth);
+    setView(el.clientWidth - LABEL_WIDTH);
     return () => observer.disconnect();
   }, []);
-  const fit = Math.max(1, (view - GUTTER * 2) / Math.max(durationS, 0.1)),
-    maxPps = Math.max(fit * 1.01, 480),
-    pps = fit * Math.pow(maxPps / fit, scale),
+  const pps = pixelsPerSecond(view, durationS, scale),
     inner = durationS * pps,
-    width = inner + GUTTER * 2;
-  const x = (us: number) => GUTTER + seconds(us) * pps;
+    width = inner + INSET * 2;
+  const x = (us: number) => INSET + seconds(us) * pps;
   const at = (clientX: number) => {
     const rect = content.current!.getBoundingClientRect();
-    return Math.round(clamp(((clientX - rect.left - GUTTER) / pps) * 1_000_000, 0, duration));
+    return Math.round(clamp(((clientX - rect.left - INSET) / pps) * 1_000_000, 0, duration));
   };
   const previousPps = useRef(pps);
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && previousPps.current !== pps) {
       const screenX =
-        anchor.current ?? GUTTER + seconds(time) * previousPps.current - el.scrollLeft;
-      const anchoredTime = (el.scrollLeft + screenX - GUTTER) / previousPps.current;
-      el.scrollLeft = Math.max(0, GUTTER + anchoredTime * pps - screenX);
+        anchor.current ?? INSET + seconds(time) * previousPps.current - offset.current;
+      const anchoredTime = (offset.current + screenX - INSET) / previousPps.current;
+      el.scrollLeft = Math.max(0, INSET + anchoredTime * pps - screenX);
+      offset.current = el.scrollLeft;
+      setScrollLeft(el.scrollLeft);
       previousPps.current = pps;
       anchor.current = null;
     }
@@ -283,12 +269,14 @@ export function Timeline({
     const wheel = (e: WheelEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
-      anchor.current = e.clientX - el.getBoundingClientRect().left;
-      setScale((s) => clamp(s - e.deltaY * 0.0015));
+      const delta = -e.deltaY * 0.0015;
+      if ((scale === 0 && delta <= 0) || (scale === 1 && delta >= 0)) return;
+      anchor.current = Math.max(0, e.clientX - el.getBoundingClientRect().left - LABEL_WIDTH);
+      setScale((s) => clamp(s + delta));
     };
     el.addEventListener('wheel', wheel, { passive: false });
     return () => el.removeEventListener('wheel', wheel);
-  }, []);
+  }, [scale]);
   // Ctrl/⌘ + = / − / 0 zoom the timeline in, out, or back to fit instead of the browser page.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -312,8 +300,8 @@ export function Timeline({
     const el = scroller.current;
     if (!el || !playing) return;
     const px = x(time);
-    if (px < el.scrollLeft + 40 || px > el.scrollLeft + el.clientWidth - 40)
-      el.scrollLeft = Math.max(0, px - el.clientWidth * 0.25);
+    if (px < el.scrollLeft + 40 || px > el.scrollLeft + view - 40)
+      el.scrollLeft = Math.max(0, px - view * 0.25);
   });
   const thumbs = Math.min(160, Math.max(1, Math.ceil(inner / 72)));
   useEffect(() => {
@@ -328,15 +316,10 @@ export function Timeline({
       controller.abort();
     };
   }, [file, recording, thumbs]);
-  const major = STEPS.find((s) => s * pps >= 84) ?? 600;
-  const ticks = useMemo(() => {
-    const minor = major / 5,
-      list: { t: number; major: boolean }[] = [];
-    // Integer steps avoid accumulated float error (1.9999 s would label as 00:01).
-    for (let i = 0; i * minor <= durationS + 1e-9 && i < 4000; i++)
-      list.push({ t: Math.round(i * minor * 1000) / 1000, major: i % 5 === 0 });
-    return list;
-  }, [major, durationS]);
+  const { major, ticks } = useMemo(
+    () => rulerTicks(durationS, pps, scrollLeft, view),
+    [durationS, pps, scrollLeft, view],
+  );
   const clicks = useMemo(() => events.filter((e) => e.kind === 'pointer-down'), [events]);
   const all = items(project);
   const lanes = Math.max(2, Math.max(0, ...all.map((i) => i.track)) + 2);
@@ -344,8 +327,12 @@ export function Timeline({
   function begin(e: React.PointerEvent, d: Drag) {
     if (e.button !== 0) return;
     e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = d;
+    if (drag.current) return;
+    // A moving segment can remount in another lane. Keep capture on the scroller.
+    // Empty lanes retain their own capture so double-click still targets the lane.
+    const target = d.kind === 'move' ? scroller.current! : e.currentTarget;
+    target.setPointerCapture(e.pointerId);
+    drag.current = { ...d, pointerId: e.pointerId };
     if (d.kind === 'scrub') onSeek(at(e.clientX));
   }
   const moved = (d: Extract<Drag, { kind: 'move' }>, e: React.PointerEvent) =>
@@ -358,7 +345,7 @@ export function Timeline({
     );
   function move(e: React.PointerEvent) {
     const d = drag.current;
-    if (!d) return;
+    if (d?.pointerId !== e.pointerId) return;
     if (
       Math.abs(e.clientX - d.x) > 3 ||
       (d.kind === 'move' && Math.abs(e.clientY - d.y) > LANE / 2)
@@ -384,8 +371,8 @@ export function Timeline({
   }
   function end(e: React.PointerEvent) {
     const d = drag.current;
+    if (d?.pointerId !== e.pointerId) return;
     drag.current = null;
-    if (!d) return;
     const t = at(e.clientX);
     if (d.kind === 'move' && !d.moved) {
       onCancel();
@@ -414,14 +401,7 @@ export function Timeline({
       onCommit(resizeItem(d.original, d.id, d.kind, t, duration));
     else onCommit(setTrim(d.original, d.kind === 'trim-start' ? 'start' : 'end', t, duration));
   }
-  const handlers = {
-    onPointerMove: move,
-    onPointerUp: end,
-    onPointerCancel: () => {
-      drag.current = null;
-      onCancel();
-    },
-  };
+
   /** Right-click target: the segment under the pointer, or an empty spot on a lane. */
   function locateMenu(e: React.MouseEvent) {
     const target = e.target as HTMLElement;
@@ -437,22 +417,25 @@ export function Timeline({
   const trimStart = x(project.trim.startUs),
     trimEnd = x(project.trim.endUs);
   return (
-    <section
-      aria-label="Timeline"
-      className="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm"
-    >
-      <div className="flex shrink-0 items-center gap-1 border-b px-3 py-2">
+    <section aria-label="Timeline" className="flex h-full min-h-0 flex-col overflow-hidden bg-card">
+      <div className="flex h-11 shrink-0 items-center gap-1 border-b px-3">
         {toolbar}
         <span className="flex-1" />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Zoom timeline out"
-          title="Zoom timeline out (Ctrl −)"
-          onClick={() => setScale((s) => clamp(s - 0.15))}
-        >
-          −
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Zoom timeline out"
+                onClick={() => setScale((s) => clamp(s - 0.15))}
+              />
+            }
+          >
+            −
+          </TooltipTrigger>
+          <TooltipContent>Zoom timeline out (Ctrl −)</TooltipContent>
+        </Tooltip>
         <Slider
           thumbLabel="Timeline zoom"
           className="w-28"
@@ -462,233 +445,272 @@ export function Timeline({
           value={scale}
           onValueChange={(v) => setScale(v as number)}
         />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Zoom timeline in"
-          title="Zoom timeline in (Ctrl +)"
-          onClick={() => setScale((s) => clamp(s + 0.15))}
-        >
-          +
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Zoom timeline in"
+                onClick={() => setScale((s) => clamp(s + 0.15))}
+              />
+            }
+          >
+            +
+          </TooltipTrigger>
+          <TooltipContent>Zoom timeline in (Ctrl +)</TooltipContent>
+        </Tooltip>
       </div>
       <ContextMenu>
-        <ContextMenuTrigger
-          render={
-            <div
-              ref={scroller}
-              className="timeline-scroll relative min-h-0 flex-1 overflow-auto"
-              onContextMenuCapture={locateMenu}
-            />
-          }
+        <div
+          ref={scroller}
+          onPointerMove={move}
+          onPointerUp={end}
+          onPointerCancel={(e) => {
+            if (drag.current?.pointerId !== e.pointerId) return;
+            drag.current = null;
+            onCancel();
+          }}
+          onScroll={(e) => {
+            offset.current = e.currentTarget.scrollLeft;
+            setScrollLeft(offset.current);
+          }}
+          className="timeline-scroll relative min-h-0 flex-1 overflow-auto scroll-pt-8"
+          style={{ scrollPaddingLeft: LABEL_WIDTH }}
         >
-          <div ref={content} className="relative min-w-full pb-2 select-none" style={{ width }}>
+          <div
+            className="flex min-h-full min-w-full select-none"
+            style={{ width: width + LABEL_WIDTH }}
+          >
             <div
-              role="slider"
-              tabIndex={-1}
-              aria-label="Timeline ruler"
-              aria-valuemin={0}
-              aria-valuemax={duration}
-              aria-valuenow={time}
-              className="sticky top-0 z-[6] h-8 cursor-ew-resize touch-none border-b bg-card/95 backdrop-blur"
-              onPointerDown={(e) => begin(e, { kind: 'scrub', x: e.clientX, moved: true })}
-              {...handlers}
+              className="sticky left-0 z-10 shrink-0 border-r bg-card text-xs text-muted-foreground"
+              style={{ width: LABEL_WIDTH }}
             >
-              {ticks.map((tick) => (
-                <span
-                  key={tick.t.toFixed(3)}
-                  className={cn(
-                    'absolute bottom-0 w-px bg-border',
-                    tick.major ? 'h-3 bg-muted-foreground/50' : 'h-1.5',
-                  )}
-                  style={{ left: GUTTER + tick.t * pps }}
-                >
-                  {tick.major && (
-                    <small className="absolute bottom-3 left-1 text-[10.5px] whitespace-nowrap text-muted-foreground tabular-nums">
-                      {label(tick.t, major)}
-                    </small>
-                  )}
-                </span>
-              ))}
-              {clicks.map((c) => (
-                <span
-                  key={c.id}
-                  aria-hidden
-                  className="pointer-events-none absolute bottom-3.5 -ml-[2.5px] size-[5px] rounded-full bg-amber-500/80"
-                  style={{ left: x(c.atUs) }}
-                />
-              ))}
-            </div>
-            <div className="grid gap-1 pt-1">
+              <div className="sticky top-0 flex h-8 items-center border-b bg-card px-4 font-medium">
+                Track
+              </div>
               {Array.from({ length: lanes }, (_, track) => (
                 <div
                   key={track}
-                  data-track={track}
-                  className="lane relative h-11 touch-none border-b border-dashed border-border/70"
-                  onPointerDown={(e) => begin(e, { kind: 'lane', x: e.clientX, moved: false })}
-                  onDoubleClick={(e) => {
-                    if (e.target === e.currentTarget) onAddAt(at(e.clientX));
-                  }}
-                  {...handlers}
+                  className="flex items-center border-b px-4 font-mono tabular-nums"
+                  style={{ height: LANE }}
                 >
-                  <span className="pointer-events-none sticky left-0 z-[3] inline-block rounded-r-md bg-card/90 px-1.5 text-[10px] font-semibold text-muted-foreground tabular-nums">
-                    {String(track + 1).padStart(2, '0')}
-                  </span>
-                  {all
-                    .filter((i) => i.track === track)
-                    .map((item) => {
-                      const isSelected = selected.includes(item.id);
-                      const zoom =
-                        item.kind === 'zoom'
-                          ? project.zooms.find((z) => z.id === item.id)
-                          : undefined;
-                      const Icon = KIND_INFO[item.kind].icon;
-                      return (
-                        <div
-                          key={item.id}
-                          role="button"
-                          tabIndex={0}
-                          data-item={item.id}
-                          data-kind={item.kind}
-                          data-provenance={zoom?.provenance}
-                          aria-label={itemName(project, item)}
-                          aria-pressed={isSelected}
-                          className="segment absolute top-1 bottom-1 z-[2] flex min-w-1.5 cursor-grab items-center justify-center overflow-hidden rounded-lg text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
-                          style={{
-                            left: x(item.startUs),
-                            width: Math.max(6, x(item.endUs) - x(item.startUs)),
-                          }}
-                          onPointerDown={(e) =>
-                            begin(e, {
-                              kind: 'move',
-                              id: item.id,
-                              ids: isSelected && selected.length > 1 ? selected : [item.id],
-                              x: e.clientX,
-                              y: e.clientY,
-                              original: project,
-                              moved: false,
-                              shift: e.shiftKey,
-                            })
-                          }
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              onSelect([item.id]);
-                              onSeek(item.startUs);
-                            }
-                          }}
-                          {...handlers}
-                        >
-                          <span className="pointer-events-none flex items-center gap-1 px-3 whitespace-nowrap">
-                            <Icon className="size-3.5 shrink-0" />
-                            <span className="max-w-56 truncate">{itemText(project, item)}</span>
-                            {zoom?.focus.mode === 'fixed' && <Crosshair className="size-3" />}
-                          </span>
-                          {(['start', 'end'] as const).map((edge) => (
-                            <span
-                              key={edge}
-                              // Pointer-only affordance inside a button; timing fields are the keyboard alternative.
-                              aria-hidden
-                              data-handle={edge}
-                              className={cn(
-                                'handle absolute inset-y-0 w-2.5 cursor-ew-resize',
-                                edge === 'start' ? 'left-0' : 'right-0',
-                              )}
-                              onPointerDown={(e) =>
-                                begin(e, {
-                                  kind: edge,
-                                  id: item.id,
-                                  x: e.clientX,
-                                  original: project,
-                                  moved: false,
-                                })
-                              }
-                              {...handlers}
-                            />
-                          ))}
-                        </div>
-                      );
-                    })}
+                  {String(track + 1).padStart(2, '0')}
                 </div>
               ))}
+              <div className="flex h-12 items-center border-b px-4">Clip</div>
+            </div>
+            <ContextMenuTrigger
+              render={
+                <div
+                  ref={content}
+                  className="relative min-w-0 flex-1"
+                  onContextMenuCapture={locateMenu}
+                />
+              }
+            >
               <div
-                className="relative h-12 touch-none"
-                onPointerDown={(e) => begin(e, { kind: 'lane', x: e.clientX, moved: false })}
-                {...handlers}
+                role="slider"
+                tabIndex={-1}
+                aria-label="Timeline ruler"
+                aria-valuemin={0}
+                aria-valuemax={duration}
+                aria-valuenow={time}
+                className="sticky top-0 z-[8] h-8 cursor-ew-resize touch-none overflow-hidden border-b bg-card"
+                onPointerDown={(e) => begin(e, { kind: 'scrub', x: e.clientX, moved: true })}
               >
-                <span className="pointer-events-none sticky left-0 z-[3] inline-block rounded-r-md bg-card/90 px-1.5 text-[10px] font-semibold text-muted-foreground">
-                  CLIP
-                </span>
-                <div
-                  className="filmstrip pointer-events-none absolute top-1.5 bottom-1 rounded-lg bg-muted bg-[length:100%_100%]"
-                  style={{
-                    left: GUTTER,
-                    width: inner,
-                    backgroundImage: strip ? `url(${strip})` : undefined,
-                  }}
-                />
-                {project.segments
-                  .filter((s) => s.kind === 'cut')
-                  .map((s) => (
-                    <div
-                      key={s.id}
-                      className="pointer-events-none absolute top-1.5 bottom-1 bg-[repeating-linear-gradient(135deg,rgb(239_68_68/0.45)_0_6px,rgb(254_226_226/0.55)_6px_12px)]"
-                      style={{ left: x(s.startUs), width: x(s.endUs) - x(s.startUs) }}
-                    />
-                  ))}
-                <div
-                  className="pointer-events-none absolute top-1.5 bottom-1 bg-background/75"
-                  style={{ left: GUTTER, width: Math.max(0, trimStart - GUTTER) }}
-                />
-                <div
-                  className="pointer-events-none absolute top-1.5 bottom-1 bg-background/75"
-                  style={{ left: trimEnd, width: Math.max(0, GUTTER + inner - trimEnd) }}
-                />
-                <div
-                  className="pointer-events-none absolute top-1 bottom-0.5 rounded-lg border-[2.5px] border-trim"
-                  style={{ left: trimStart, width: Math.max(0, trimEnd - trimStart) }}
-                >
-                  {(['trim-start', 'trim-end'] as const).map((kind) => (
-                    <span
-                      key={kind}
-                      role="slider"
-                      tabIndex={-1}
-                      aria-label={kind === 'trim-start' ? 'Drag trim start' : 'Drag trim end'}
-                      aria-valuenow={
-                        kind === 'trim-start' ? project.trim.startUs : project.trim.endUs
-                      }
-                      className={cn(
-                        'pointer-events-auto absolute -inset-y-0.5 w-3 cursor-ew-resize bg-trim',
-                        kind === 'trim-start' ? '-left-2 rounded-l-md' : '-right-2 rounded-r-md',
+                {ticks.map((tick) => (
+                  <span
+                    key={tick.t.toFixed(3)}
+                    className={cn(
+                      'absolute bottom-0 w-px',
+                      tick.major ? 'h-2.5 bg-muted-foreground' : 'h-1 bg-muted-foreground/50',
+                    )}
+                    style={{ left: INSET + tick.t * pps }}
+                  >
+                    {tick.major &&
+                      INSET + tick.t * pps + label(tick.t, major).length * 8 + 12 <= width && (
+                        <small className="absolute bottom-3 left-1 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                          {label(tick.t, major)}
+                        </small>
                       )}
-                      onPointerDown={(e) =>
-                        begin(e, { kind, x: e.clientX, original: project, moved: false })
-                      }
-                      {...handlers}
-                    />
-                  ))}
+                  </span>
+                ))}
+                {clicks.map((c) => (
+                  <span
+                    key={c.id}
+                    aria-hidden
+                    className="pointer-events-none absolute bottom-0 -ml-0.5 size-1 rotate-45 bg-foreground"
+                    style={{ left: x(c.atUs) }}
+                  />
+                ))}
+                <span
+                  aria-hidden
+                  className="timeline-head pointer-events-none absolute bottom-0 -ml-px h-3 w-0.5 bg-brand"
+                  style={{ left: x(time) }}
+                />
+              </div>
+              <div>
+                {Array.from({ length: lanes }, (_, track) => (
+                  <div
+                    key={track}
+                    data-track={track}
+                    className="lane relative touch-none border-b bg-background"
+                    style={{ height: LANE }}
+                    onPointerDown={(e) => begin(e, { kind: 'lane', x: e.clientX, moved: false })}
+                    onDoubleClick={(e) => {
+                      if (e.target === e.currentTarget) onAddAt(at(e.clientX));
+                    }}
+                  >
+                    {all
+                      .filter((i) => i.track === track)
+                      .map((item) => {
+                        const isSelected = selected.includes(item.id);
+                        const zoom =
+                          item.kind === 'zoom'
+                            ? project.zooms.find((z) => z.id === item.id)
+                            : undefined;
+                        const Icon = KIND_INFO[item.kind].icon;
+                        const itemWidth = Math.max(6, x(item.endUs) - x(item.startUs));
+                        return (
+                          <div
+                            key={item.id}
+                            role="button"
+                            tabIndex={0}
+                            data-item={item.id}
+                            data-kind={item.kind}
+                            data-provenance={zoom?.provenance}
+                            aria-label={itemName(project, item)}
+                            aria-pressed={isSelected}
+                            className="segment absolute top-1 bottom-1 flex min-w-1.5 cursor-grab items-center justify-center text-xs font-medium tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+                            style={{
+                              left: x(item.startUs),
+                              width: itemWidth,
+                            }}
+                            onPointerDown={(e) =>
+                              begin(e, {
+                                kind: 'move',
+                                id: item.id,
+                                ids: isSelected && selected.length > 1 ? selected : [item.id],
+                                x: e.clientX,
+                                y: e.clientY,
+                                original: project,
+                                moved: false,
+                                shift: e.shiftKey,
+                              })
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onSelect([item.id]);
+                                onSeek(item.startUs);
+                              }
+                            }}
+                          >
+                            <span className="pointer-events-none flex min-w-0 items-center gap-1 overflow-hidden px-3 whitespace-nowrap">
+                              {(item.kind !== 'camera' || itemWidth >= 120) && (
+                                <Icon className="shrink-0" />
+                              )}
+                              <span className="max-w-56 truncate">
+                                {itemText(project, item, true)}
+                              </span>
+                              {zoom?.focus.mode === 'fixed' && <Crosshair className="size-3" />}
+                            </span>
+                            {(['start', 'end'] as const).map((edge) => (
+                              <span
+                                key={edge}
+                                // Pointer-only affordance inside a button; timing fields are the keyboard alternative.
+                                aria-hidden
+                                data-handle={edge}
+                                className="handle absolute inset-y-0 w-2.5 max-w-1/3 cursor-ew-resize"
+                                onPointerDown={(e) =>
+                                  begin(e, {
+                                    kind: edge,
+                                    id: item.id,
+                                    x: e.clientX,
+                                    original: project,
+                                    moved: false,
+                                  })
+                                }
+                              />
+                            ))}
+                          </div>
+                        );
+                      })}
+                  </div>
+                ))}
+                <div
+                  className="relative h-12 touch-none border-b bg-background"
+                  onPointerDown={(e) => begin(e, { kind: 'lane', x: e.clientX, moved: false })}
+                >
+                  <div
+                    className="filmstrip pointer-events-none absolute inset-y-1 rounded-sm bg-muted bg-[length:100%_100%]"
+                    style={{
+                      left: INSET,
+                      width: inner,
+                      backgroundImage: strip ? `url(${strip})` : undefined,
+                    }}
+                  />
+                  {project.segments
+                    .filter((s) => s.kind === 'cut')
+                    .map((s) => (
+                      <div
+                        key={s.id}
+                        className="clip-cut pointer-events-none absolute inset-y-1"
+                        style={{ left: x(s.startUs), width: x(s.endUs) - x(s.startUs) }}
+                      />
+                    ))}
+                  <div
+                    className="pointer-events-none absolute inset-y-1 bg-background/75"
+                    style={{ left: INSET, width: Math.max(0, trimStart - INSET) }}
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-y-1 bg-background/75"
+                    style={{ left: trimEnd, width: Math.max(0, INSET + inner - trimEnd) }}
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-y-1 border-y border-foreground/70"
+                    style={{ left: trimStart, width: Math.max(0, trimEnd - trimStart) }}
+                  >
+                    {(['trim-start', 'trim-end'] as const).map((kind) => (
+                      <span
+                        key={kind}
+                        role="slider"
+                        tabIndex={-1}
+                        aria-label={kind === 'trim-start' ? 'Drag trim start' : 'Drag trim end'}
+                        aria-valuemin={0}
+                        aria-valuemax={duration}
+                        aria-valuenow={
+                          kind === 'trim-start' ? project.trim.startUs : project.trim.endUs
+                        }
+                        className={cn(
+                          'trim-handle pointer-events-auto absolute -inset-y-px z-[7] w-3 cursor-ew-resize bg-primary',
+                          kind === 'trim-start'
+                            ? '-left-1.5 rounded-l-sm'
+                            : '-right-1.5 rounded-r-sm',
+                        )}
+                        onPointerDown={(e) =>
+                          begin(e, { kind, x: e.clientX, original: project, moved: false })
+                        }
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-            <div
-              aria-hidden
-              className="pointer-events-none absolute top-2 bottom-0 z-[5] -ml-px w-0.5 bg-primary"
-              style={{ left: x(time) }}
-            >
-              <span
-                className="pointer-events-auto absolute -top-1.5 -left-1.5 size-3.5 cursor-ew-resize touch-none rounded-[4px_4px_7px_7px] bg-primary shadow"
-                onPointerDown={(e) => begin(e, { kind: 'scrub', x: e.clientX, moved: true })}
-                {...handlers}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 z-[5] -ml-px w-0.5 bg-brand"
+                style={{ left: x(time) }}
               />
-            </div>
+            </ContextMenuTrigger>
           </div>
-        </ContextMenuTrigger>
-        <ContextMenuContent className="w-56 p-1">
+        </div>
+        <ContextMenuContent className="w-56" regionLabel="Timeline actions">
           {menuItem ? (
             <>
               <ContextMenuGroup>
-                <ContextMenuLabel className="text-xs text-muted-foreground">
+                <ContextMenuLabel className="truncate">
                   {KIND_INFO[menuItem.kind].label} · {itemText(project, menuItem)}
                 </ContextMenuLabel>
               </ContextMenuGroup>
@@ -710,7 +732,7 @@ export function Timeline({
                   <ContextMenuSubTrigger>
                     <Video /> Camera layout
                   </ContextMenuSubTrigger>
-                  <ContextMenuSubContent className="p-1">
+                  <ContextMenuSubContent regionLabel="Camera layout options">
                     {CAMERA_LAYOUTS.map((layout) => (
                       <ContextMenuItem
                         key={layout}
@@ -734,7 +756,7 @@ export function Timeline({
                 <ContextMenuSubTrigger>
                   <Rows3 /> Move to track
                 </ContextMenuSubTrigger>
-                <ContextMenuSubContent className="p-1">
+                <ContextMenuSubContent regionLabel="Move to track options">
                   {Array.from({ length: lanes }, (_, t) => (
                     <ContextMenuItem
                       key={t}
@@ -766,7 +788,7 @@ export function Timeline({
                     <ContextMenuSubTrigger>
                       <ZoomIn /> Depth
                     </ContextMenuSubTrigger>
-                    <ContextMenuSubContent className="p-1">
+                    <ContextMenuSubContent regionLabel="Depth options">
                       {DEPTH_PRESETS.map((d) => (
                         <ContextMenuItem
                           key={d.id}
@@ -781,7 +803,7 @@ export function Timeline({
                     <ContextMenuSubTrigger>
                       <Box /> Camera move
                     </ContextMenuSubTrigger>
-                    <ContextMenuSubContent className="p-1">
+                    <ContextMenuSubContent regionLabel="Camera move options">
                       {CAMERA_MOVES.map((kind) => (
                         <ContextMenuItem
                           key={kind}
@@ -812,17 +834,17 @@ export function Timeline({
           ) : (
             <>
               <ContextMenuGroup>
-                <ContextMenuLabel className="text-xs text-muted-foreground">
+                <ContextMenuLabel className="truncate">
                   Add at {formatTime(menu.atUs)}
                 </ContextMenuLabel>
               </ContextMenuGroup>
-              {addable(!!recording.camera)
+              {addableKinds(!!recording.camera)
                 .filter((k): k is ItemKind => k !== 'crop')
                 .map((kind) => {
                   const Icon = KIND_INFO[kind].icon;
                   return (
                     <ContextMenuItem key={kind} onClick={() => actions.addAt(kind, menu.atUs)}>
-                      <Icon style={{ color: KIND_INFO[kind].color }} /> {KIND_INFO[kind].label}
+                      <Icon /> {KIND_INFO[kind].label}
                     </ContextMenuItem>
                   );
                 })}
@@ -830,16 +852,14 @@ export function Timeline({
           )}
         </ContextMenuContent>
       </ContextMenu>
-      <div className="flex shrink-0 items-center gap-3 border-t px-3.5 py-1.5 text-[11.5px] text-muted-foreground">
+      <div className="flex h-7 shrink-0 items-center justify-between gap-3 border-t px-4 text-xs text-muted-foreground tabular-nums">
         <span>
           {lanes} tracks · {all.length} segment{all.length === 1 ? '' : 's'}
-          {selected.length > 1 ? ` · ${selected.length} selected` : ''} · trim{' '}
-          {formatTime(project.trim.endUs - project.trim.startUs)}
+          {selected.length > 1 ? ` · ${selected.length} selected` : ''} · Trim{' '}
+          <span className="font-mono">{formatTime(project.trim.endUs - project.trim.startUs)}</span>
         </span>
-        <span className="flex-1" />
-        <span className="hidden items-center gap-1 lg:flex">
-          Drag to move (up/down changes track) · Pull edges to resize · <Kbd>⇧</Kbd> click to
-          multi-select · Right-click for more · <Kbd>Ctrl</Kbd> + scroll to zoom
+        <span className="hidden lg:block">
+          Shift-click to select multiple · Right-click for actions · Ctrl + scroll to zoom
         </span>
       </div>
     </section>

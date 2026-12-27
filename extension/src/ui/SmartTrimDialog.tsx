@@ -22,7 +22,9 @@ import {
 import { Progress } from '@/src/components/ui/progress';
 import { Alert, AlertDescription } from '@/src/components/ui/alert';
 import { Switch } from '@/src/components/ui/switch';
-import { Mascot } from '@/src/components/brand/brand';
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/src/components/ui/empty';
+import { Spinner } from '@/src/components/ui/spinner';
+import { TriangleAlert } from '@/src/components/app/icons';
 
 const REASON: Record<Suggestion['reason'], string> = {
   idle: 'Nothing happens',
@@ -100,36 +102,41 @@ export function SmartTrimDialog({
   );
   return (
     <Dialog open={open} onOpenChange={(next) => !next && state !== 'running' && onClose()}>
-      <DialogContent className="gap-4 sm:max-w-lg">
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-md"
+      >
         <DialogHeader>
-          <DialogTitle className="text-lg">Smart trim</DialogTitle>
+          <DialogTitle>Smart trim</DialogTitle>
           <DialogDescription>
-            Finds still moments with no input, typing, and silences
-            {recording.hasAudio ? '' : ' (silences need a recording with audio)'}. Suggestions
-            become ordinary speed and trim segments you can edit or undo.
+            {state === 'done' ? (
+              suggestions.length ? (
+                'Review the suggested cuts and speed changes. You can edit or undo them later.'
+              ) : (
+                'Analysis complete.'
+              )
+            ) : (
+              <>
+                Find pauses{recording.hasAudio ? ', silence' : ''} and typing to cut or speed up.
+                You can review each change before applying it.
+                {!recording.hasAudio && ' Silence detection requires audio.'}
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         {state === 'running' && (
-          <div className="grid justify-items-center gap-2" role="status">
-            <Mascot pose="thinking" className="size-14" />
-            <Progress
-              className="w-full"
-              value={Math.round(progress * 100)}
-              aria-label="Analysis progress"
-            />
-            <span className="text-sm text-muted-foreground">
-              Analysing {Math.round(progress * 100)}%
+          <div className="grid gap-2" role="status">
+            <span className="flex items-center gap-2 text-control font-medium tabular-nums">
+              <Spinner /> Analysing {Math.round(progress * 100)}%
             </span>
+            <Progress value={Math.round(progress * 100)} aria-label="Analysis progress" />
           </div>
         )}
         {state === 'done' &&
           (suggestions.length ? (
-            <ul className="grid max-h-72 gap-1.5 overflow-auto" aria-label="Suggestions">
+            <ul className="max-h-72 divide-y overflow-y-auto border-y" aria-label="Suggestions">
               {suggestions.map((s) => (
-                <li
-                  key={s.id}
-                  className="flex items-center gap-3 rounded-lg border bg-muted/40 px-3 py-2 text-sm"
-                >
+                <li key={s.id} className="flex items-center gap-3 py-2 text-control">
                   <Switch
                     aria-label={`${REASON[s.reason]} ${seconds(s.startUs).toFixed(1)} to ${seconds(s.endUs).toFixed(1)} seconds`}
                     checked={chosen.has(s.id)}
@@ -143,43 +150,66 @@ export function SmartTrimDialog({
                     }
                   />
                   <span className="flex-1">
-                    <strong>{s.kind === 'cut' ? 'Cut' : `Speed ${s.speed}×`}</strong> ·{' '}
-                    {REASON[s.reason]}
+                    <span className="font-medium">
+                      {s.kind === 'cut' ? 'Cut' : `Speed ${s.speed}×`}
+                    </span>{' '}
+                    · {REASON[s.reason]}
                   </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
+                  <span className="font-mono text-xs text-muted-foreground tabular-nums">
                     {seconds(s.startUs).toFixed(1)}–{seconds(s.endUs).toFixed(1)} s
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              Nothing to trim: no long still, silent or typing stretches were found.
-            </p>
+            <Empty role="status">
+              <EmptyHeader>
+                <EmptyTitle>Nothing to trim</EmptyTitle>
+                <EmptyDescription>
+                  No long pauses{recording.hasAudio ? ', silence' : ''} or typing found.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ))}
         {error && (
           <Alert variant="destructive">
+            <TriangleAlert />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
         <DialogFooter>
-          <Button variant="outline" disabled={state === 'running'} onClick={onClose}>
-            Close
-          </Button>
-          {state === 'done' && suggestions.length > 0 ? (
+          {state === 'running' ? (
             <Button
-              disabled={!picked.length}
+              variant="outline"
               onClick={() => {
-                const result = applySuggestions(project, picked);
-                onApply(result.project, result.applied, result.skipped.length);
+                worker.current?.terminate();
+                worker.current = null;
+                setState('idle');
               }}
             >
-              Apply {picked.length} · saves {seconds(saved).toFixed(1)} s
+              Cancel analysis
             </Button>
           ) : (
-            <Button disabled={state === 'running'} onClick={analyze}>
-              {state === 'done' ? 'Analyse again' : 'Analyse recording'}
-            </Button>
+            <>
+              <Button variant="outline" onClick={onClose}>
+                Close
+              </Button>
+              {state === 'done' && suggestions.length > 0 ? (
+                <Button
+                  disabled={!picked.length}
+                  onClick={() => {
+                    const result = applySuggestions(project, picked);
+                    onApply(result.project, result.applied, result.skipped.length);
+                  }}
+                >
+                  Apply {picked.length} · saves {seconds(saved).toFixed(1)} s
+                </Button>
+              ) : (
+                <Button onClick={analyze}>
+                  {state === 'done' ? 'Analyse again' : 'Analyse recording'}
+                </Button>
+              )}
+            </>
           )}
         </DialogFooter>
       </DialogContent>

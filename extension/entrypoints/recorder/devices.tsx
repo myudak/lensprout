@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Mic, Timer } from '@/src/components/app/icons';
+import { TriangleAlert } from '@/src/components/app/icons';
 import type { RecordOptions } from '../../src/capture/record';
-import { Segmented, SwitchRow, Choice } from '../../src/components/app/app';
-import { Slider } from '../../src/components/ui/slider';
+import { Segmented, SwitchRow, Choice, FieldRow, SliderRow } from '../../src/components/app/app';
+import { Alert, AlertDescription } from '../../src/components/ui/alert';
 import { Separator } from '../../src/components/ui/separator';
 
 export type Prefs = {
@@ -64,6 +64,7 @@ function useDevices(kind: MediaDeviceKind) {
         label: d.label || `${kind === 'videoinput' ? 'Camera' : 'Microphone'} ${i + 1}`,
       })),
     );
+    return all;
   };
   useEffect(() => {
     void refresh();
@@ -77,14 +78,12 @@ const constraint = (id: string) => (id && id !== 'default' ? { deviceId: { exact
 
 function DeviceSelect({
   label,
-  icon: Icon,
   value,
   devices,
   onChange,
   disabled,
 }: {
   label: string;
-  icon: typeof Camera;
   value: string;
   devices: { id: string; label: string }[];
   onChange: (id: string) => void;
@@ -92,14 +91,9 @@ function DeviceSelect({
 }) {
   const known = devices.some((d) => d.id === value);
   return (
-    <label className="grid gap-1.5 text-sm font-medium">
-      <span className="flex items-center gap-2">
-        <Icon className="size-4 text-muted-foreground" aria-hidden /> {label}
-      </span>
+    <FieldRow label={label}>
       <Choice
         label={label}
-        size="default"
-        className="w-full"
         value={value || 'none'}
         disabled={disabled}
         options={[
@@ -109,7 +103,7 @@ function DeviceSelect({
         ]}
         onChange={(id) => onChange(id === 'none' ? '' : id)}
       />
-    </label>
+    </FieldRow>
   );
 }
 
@@ -150,9 +144,11 @@ export function DevicePanel({
           void video.current.play().catch(() => {});
         }
         // After the grant, labels and real ids become visible.
-        await cameras.refresh();
+        // Only remember a track id if Chrome also lists it as a selectable device.
+        const available = await cameras.refresh();
         const id = s.getVideoTracks()[0]?.getSettings().deviceId;
-        if (prefs.camera === 'default' && id) set({ camera: id });
+        if (prefs.camera === 'default' && id && !gone && available.some((d) => d.deviceId === id))
+          set({ camera: id });
       })
       .catch((e) => {
         if (gone) return;
@@ -197,6 +193,7 @@ export function DevicePanel({
           .connect(silent)
           .connect(context.destination);
         await context.resume().catch(() => {});
+        if (gone) return;
         const samples = new Float32Array(analyser.fftSize);
         const tick = () => {
           analyser.getFloatTimeDomainData(samples);
@@ -208,9 +205,10 @@ export function DevicePanel({
           frame = requestAnimationFrame(tick);
         };
         tick();
-        await mics.refresh();
+        const available = await mics.refresh();
         const id = s.getAudioTracks()[0]?.getSettings().deviceId;
-        if (prefs.mic === 'default' && id) set({ mic: id });
+        if (prefs.mic === 'default' && id && !gone && available.some((d) => d.deviceId === id))
+          set({ mic: id });
       })
       .catch((e) => {
         if (gone) return;
@@ -227,91 +225,77 @@ export function DevicePanel({
   }, [prefs.mic, prefs.noiseSuppression]);
 
   return (
-    <div className="grid gap-4">
-      <Separator />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid content-start gap-3">
-          <DeviceSelect
-            label="Camera"
-            icon={Camera}
-            value={prefs.camera}
-            devices={cameras.devices}
-            disabled={disabled}
-            onChange={(camera) => set({ camera })}
+    <>
+      <DeviceSelect
+        label="Camera"
+        value={prefs.camera}
+        devices={cameras.devices}
+        disabled={disabled}
+        onChange={(camera) => set({ camera })}
+      />
+      {prefs.camera && (
+        <div className="flex items-center justify-between gap-4">
+          <p className="max-w-56 text-xs text-muted-foreground">
+            Camera video saves separately. Position it in the editor.
+          </p>
+          <video
+            ref={video}
+            muted
+            playsInline
+            aria-label="Camera preview"
+            className="aspect-video w-[min(42vw,10rem)] -scale-x-100 rounded-md bg-stage object-cover"
           />
-          {prefs.camera ? (
-            <video
-              ref={video}
-              muted
-              playsInline
-              aria-label="Camera preview"
-              className="aspect-video w-full -scale-x-100 rounded-lg bg-black object-cover"
-            />
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              The webcam is recorded separately; place and style it in the editor.
-            </p>
-          )}
         </div>
-        <div className="grid content-start gap-3">
-          <DeviceSelect
-            label="Microphone"
-            icon={Mic}
-            value={prefs.mic}
-            devices={mics.devices}
+      )}
+      <DeviceSelect
+        label="Microphone"
+        value={prefs.mic}
+        devices={mics.devices}
+        disabled={disabled}
+        onChange={(mic) => set({ mic })}
+      />
+      {prefs.mic && (
+        <>
+          <FieldRow label="Mic level · mixed into audio">
+            <div
+              role="meter"
+              aria-label="Microphone level"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(level * 100)}
+              className="h-1.5 w-full overflow-hidden rounded-sm bg-muted"
+            >
+              <div className="h-full bg-primary" style={{ width: `${level * 100}%` }} />
+            </div>
+          </FieldRow>
+          <SliderRow
+            label="Volume"
+            thumbLabel="Microphone volume"
+            min={0}
+            max={3}
+            step={0.05}
             disabled={disabled}
-            onChange={(mic) => set({ mic })}
+            value={prefs.gain}
+            format={(gain) => `${Math.round(gain * 100)}%`}
+            onChange={(gain) => set({ gain })}
           />
-          {prefs.mic ? (
-            <>
-              <div
-                role="meter"
-                aria-label="Microphone level"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(level * 100)}
-                className="h-2 overflow-hidden rounded-full bg-muted"
-              >
-                <div
-                  className="h-full rounded-full bg-primary transition-[width] duration-75"
-                  style={{ width: `${level * 100}%` }}
-                />
-              </div>
-              <div className="flex items-center gap-3 text-sm">
-                <span className="text-muted-foreground">Volume</span>
-                <Slider
-                  thumbLabel="Microphone volume"
-                  className="flex-1"
-                  min={0}
-                  max={3}
-                  step={0.05}
-                  disabled={disabled}
-                  value={prefs.gain}
-                  onValueChange={(v) => set({ gain: v as number })}
-                />
-                <output className="w-10 text-right text-xs tabular-nums">
-                  {Math.round(prefs.gain * 100)}%
-                </output>
-              </div>
-              <SwitchRow
-                label="Noise suppression"
-                description="Chrome's noise suppression, echo cancellation and auto gain"
-                checked={prefs.noiseSuppression}
-                disabled={disabled}
-                onChange={(noiseSuppression) => set({ noiseSuppression })}
-              />
-            </>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Your voice is mixed into the recording's audio track.
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="grid gap-1.5">
-        <span className="flex items-center gap-2 text-sm font-medium">
-          <Timer className="size-4 text-muted-foreground" aria-hidden /> Countdown
-        </span>
+          <SwitchRow
+            label="Noise suppression"
+            description="Also enables echo cancellation and automatic gain."
+            checked={prefs.noiseSuppression}
+            disabled={disabled}
+            onChange={(noiseSuppression) => set({ noiseSuppression })}
+          />
+        </>
+      )}
+      {problem && (
+        <Alert variant="destructive">
+          <TriangleAlert />
+          <AlertDescription>{problem}</AlertDescription>
+        </Alert>
+      )}
+      <Separator className="my-1" />
+      <FieldRow label="Countdown">
         <Segmented
           label="Countdown"
           value={String(prefs.countdown)}
@@ -323,8 +307,7 @@ export function DevicePanel({
           ]}
           onChange={(v) => set({ countdown: Number(v) })}
         />
-      </div>
-      {problem && <p className="text-xs text-destructive">{problem}</p>}
-    </div>
+      </FieldRow>
+    </>
   );
 }

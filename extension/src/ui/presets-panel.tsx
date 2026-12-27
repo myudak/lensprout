@@ -12,7 +12,8 @@ import {
 import { errorText } from '@/src/lib/format';
 import { Button } from '@/src/components/ui/button';
 import { Input } from '@/src/components/ui/input';
-import { SwitchRow, Choice } from '@/src/components/app/app';
+import { Trash2 } from '@/src/components/app/icons';
+import { SwitchRow, Choice, IconAction } from '@/src/components/app/app';
 
 type Update = (change: (p: Project) => Project, coalesce?: string) => void;
 
@@ -31,16 +32,27 @@ export function PresetControls({
 }) {
   const [store, setStore] = useState<PresetStore>({ presets: [], defaultId: null }),
     [selected, setSelected] = useState(''),
-    [name, setName] = useState('');
+    [name, setName] = useState(''),
+    [busy, setBusy] = useState(true);
   useEffect(() => {
     void loadPresets().then((s) => {
       setStore(s);
       setSelected(s.presets[0]?.id ?? '');
+      setBusy(false);
     });
   }, []);
   const persist = async (next: PresetStore) => {
-    setStore(next);
-    await savePresets(next).catch((e) => toast.error(errorText(e)));
+    setBusy(true);
+    try {
+      await savePresets(next);
+      setStore(next);
+      return true;
+    } catch (e) {
+      toast.error(errorText(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
   };
   const current = store.presets.find((p) => p.id === selected);
   async function save() {
@@ -50,7 +62,7 @@ export function PresetControls({
       style: extractStyle(project),
       createdAt: new Date().toISOString(),
     };
-    await persist({ ...store, presets: [...store.presets, preset] });
+    if (!(await persist({ ...store, presets: [...store.presets, preset] }))) return;
     setSelected(preset.id);
     setName('');
     toast.success(`Saved “${preset.name}”`);
@@ -65,7 +77,7 @@ export function PresetControls({
     }
   }
   return (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 grid-cols-1 gap-2">
       {store.presets.length > 0 && (
         <>
           <div className="flex items-center gap-2">
@@ -79,53 +91,51 @@ export function PresetControls({
               }))}
               onChange={setSelected}
             />
-            <Button size="sm" onClick={apply} disabled={!current}>
+            <Button variant="secondary" onClick={apply} disabled={!current}>
               Apply
             </Button>
-          </div>
-          {current && (
-            <div className="flex flex-wrap items-center gap-2">
-              <SwitchRow
-                label="Use for new recordings"
-                checked={store.defaultId === current.id}
-                onChange={(on) => void persist({ ...store, defaultId: on ? current.id : null })}
-              />
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-destructive"
+            {current && (
+              <IconAction
+                label="Delete preset"
+                disabled={busy}
+                icon={Trash2}
                 onClick={() =>
                   void persist({
                     presets: store.presets.filter((p) => p.id !== current.id),
                     defaultId: store.defaultId === current.id ? null : store.defaultId,
-                  }).then(() =>
-                    setSelected(store.presets.find((p) => p.id !== current.id)?.id ?? ''),
-                  )
+                  }).then((saved) => {
+                    if (saved)
+                      setSelected(store.presets.find((p) => p.id !== current.id)?.id ?? '');
+                  })
                 }
-              >
-                Delete preset
-              </Button>
-            </div>
+              />
+            )}
+          </div>
+          {current && (
+            <SwitchRow
+              label="Use for new recordings"
+              disabled={busy}
+              checked={store.defaultId === current.id}
+              onChange={(on) => void persist({ ...store, defaultId: on ? current.id : null })}
+            />
           )}
         </>
       )}
       <div className="flex items-center gap-2">
         <Input
           aria-label="New preset name"
+          readOnly={busy}
           placeholder="Preset name"
           maxLength={60}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="h-8 min-w-0 flex-1"
+          className="min-w-0 flex-1"
         />
-        <Button size="sm" variant="secondary" onClick={() => void save()}>
+        <Button variant="outline" disabled={busy} onClick={() => void save()}>
           Save current style
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        A preset keeps the look (background, frame, 3D, cursor, webcam, effects, zoom defaults,
-        export) but not the crop or the timeline.
-      </p>
+      <p className="text-xs text-muted-foreground">Presets exclude the crop and timeline.</p>
     </div>
   );
 }

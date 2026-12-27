@@ -13,7 +13,7 @@ const names = [...new Set([...production, 'wxt', '@wxt-dev/browser'])];
 let result =
   'Lensprout · bundled third-party notices\n\nNew extension source is independently authored. The dependencies below retain their own licenses.\n\n';
 result += `===== shadcn/ui components (MIT) =====
-Source: https://ui.shadcn.com/r/styles/base-maia/{name}.json, copied into src/components/ui and
+Source: https://ui.shadcn.com/r/styles/base-nova/{name}.json, copied into src/components/ui and
 adapted locally (icons, import paths, contrast). See src/components/ui/registry.json.
 License: https://github.com/shadcn-ui/ui/blob/main/LICENSE.md (MIT, Copyright (c) 2023 shadcn)
 

@@ -85,8 +85,8 @@ export type IconProps = {
 };
 export type IconComponent = ((props: IconProps) => React.ReactElement) & { displayName?: string };
 function make(icon: IconSvgElement, name: string): IconComponent {
-  const Icon = ({ strokeWidth = 1.8, ...props }: IconProps) => (
-    <HugeiconsIcon icon={icon} strokeWidth={strokeWidth} aria-hidden={true} {...props} />
+  const Icon = ({ strokeWidth = 1.75, ...props }: IconProps) => (
+    <HugeiconsIcon size={16} icon={icon} strokeWidth={strokeWidth} aria-hidden={true} {...props} />
   );
   Icon.displayName = name;
   return Icon;
@@ -164,3 +164,21 @@ export const Volume2 = make(VolumeHighIcon, 'Volume2');
 export const VolumeX = make(VolumeMute02Icon, 'VolumeX');
 export const X = make(Cancel01Icon, 'X');
 export const ZoomIn = make(ZoomInAreaIcon, 'ZoomIn');
+
+// The registry uses the original Hugeicons names in its generated JSX.
+export { HugeiconsIcon };
+export {
+  Alert02Icon,
+  ArrowDown01Icon,
+  ArrowRight01Icon,
+  ArrowUp01Icon,
+  Cancel01Icon,
+  CheckmarkCircle02Icon,
+  InformationCircleIcon,
+  Loading03Icon,
+  MoreHorizontalCircle01Icon,
+  MultiplicationSignCircleIcon,
+  SearchIcon,
+  Tick02Icon,
+  UnfoldMoreIcon,
+} from '@hugeicons/core-free-icons';

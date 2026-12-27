@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import {
   ChevronRight,
   RefreshCw,
@@ -15,7 +15,16 @@ import {
 } from '@/src/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/src/components/ui/popover';
 import { Input } from '@/src/components/ui/input';
-import { Button, buttonVariants } from '@/src/components/ui/button';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbSeparator,
+} from '@/src/components/ui/breadcrumb';
+import { Field, FieldLabel, FieldDescription, FieldTitle } from '@/src/components/ui/field';
+import { Slider } from '@/src/components/ui/slider';
+import { Button } from '@/src/components/ui/button';
 import { AnimatedThemeToggler } from '@/src/components/ui/animated-theme-toggler';
 import {
   Tooltip,
@@ -35,8 +44,11 @@ import {
   InputGroupText,
 } from '@/src/components/ui/input-group';
 import { cn } from '@/src/lib/utils';
+import { IS_EXTENSION } from '@/src/platform';
 import { staleInstall } from '@/src/lib/format';
 import { ThemeProvider, useTheme } from '@/src/ui/theme';
+
+export const libraryHref = IS_EXTENSION ? '/editor.html' : import.meta.env.BASE_URL;
 
 /** Theme, tooltips and toasts for every extension page. */
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -53,12 +65,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <a
-      href="/editor.html"
+      href={libraryHref}
       title="Lensprout library"
       aria-label="Lensprout library"
-      className="flex shrink-0 items-center rounded-xl px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex shrink-0 items-center rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      {compact ? <Mascot className="size-8" /> : <Logo />}
+      {compact ? <Mascot className="size-7" /> : <Logo />}
     </a>
   );
 }
@@ -77,7 +89,6 @@ export function ThemeToggle() {
             theme={resolvedTheme}
             onThemeChange={setTheme}
             aria-label={resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className={buttonVariants({ variant: 'ghost', size: 'icon' })}
           />
         }
       />
@@ -91,13 +102,12 @@ export function UpdateNotice({ className }: { className?: string }) {
   const [stale] = useState(staleInstall);
   if (!stale) return null;
   return (
-    <Alert className={cn('rounded-none border-x-0 border-t-0', className)}>
+    <Alert className={cn('shrink-0 rounded-none border-x-0 border-t-0 px-4', className)}>
       <TriangleAlert />
       <AlertTitle>Reload needed</AlertTitle>
       <AlertDescription>
-        Lensprout was updated on disk, but Chrome is still running version{' '}
-        {chrome.runtime.getManifest().version}. Reload it to finish the update (Chrome may ask to
-        allow screen capture).
+        Chrome is still running Lensprout {chrome.runtime.getManifest().version}. Reload to finish
+        updating. Chrome may ask for screen capture permission.
       </AlertDescription>
       <AlertAction>
         <Button size="sm" onClick={() => chrome.runtime.reload()}>
@@ -124,29 +134,27 @@ export function AppHeader({
     <>
       <header
         className={cn(
-          'sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-card/80 px-3 backdrop-blur-md sm:px-4',
+          'sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2 border-b bg-card px-3 sm:px-4',
           className,
         )}
       >
         <Brand compact={!!crumb} />
         {crumb && (
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-sm">
-            <a
-              href="/editor.html"
-              className="rounded px-1.5 py-1 text-muted-foreground hover:text-foreground"
-            >
-              Library
-            </a>
-            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            {crumb}
-          </nav>
+          <Breadcrumb aria-label="Breadcrumb" className="min-w-0">
+            <BreadcrumbList className="flex-nowrap gap-1">
+              <BreadcrumbItem className="hidden shrink-0 sm:flex">
+                <BreadcrumbLink href={libraryHref}>Library</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator className="hidden sm:block">
+                <ChevronRight />
+              </BreadcrumbSeparator>
+              <BreadcrumbItem aria-current="page" className="min-w-0 text-foreground">
+                {crumb}
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
         )}
-        {menubar && (
-          <>
-            <span aria-hidden className="mx-1 hidden h-5 w-px bg-border lg:block" />
-            <div className="hidden lg:block">{menubar}</div>
-          </>
-        )}
+        {menubar && <div className="ml-2 hidden shrink-0 lg:block">{menubar}</div>}
         <span className="flex-1" />
         {children}
         <ThemeToggle />
@@ -171,16 +179,10 @@ export function RailButton({
   title?: string;
 }) {
   return (
-    <button
-      type="button"
-      aria-pressed={active}
-      title={title}
-      onClick={onClick}
-      className="flex w-[3.75rem] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] leading-none font-semibold text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-accent aria-pressed:text-accent-foreground"
-    >
-      <Icon className="size-5" />
+    <Button variant="ghost" size="rail" aria-pressed={active} title={title} onClick={onClick}>
+      <Icon />
       {label}
-    </button>
+    </Button>
   );
 }
 
@@ -213,7 +215,7 @@ export function IconAction({
             size={size}
             aria-label={label}
             aria-pressed={active}
-            className={cn(active && 'bg-accent text-accent-foreground hover:bg-accent', className)}
+            className={className}
             {...rest}
           />
         }
@@ -222,7 +224,7 @@ export function IconAction({
       </TooltipTrigger>
       <TooltipContent side={side} className="flex items-center gap-2">
         {label}
-        {shortcut && <Kbd className="bg-background/20 text-background">{shortcut}</Kbd>}
+        {shortcut && <Kbd>{shortcut}</Kbd>}
       </TooltipContent>
     </Tooltip>
   );
@@ -250,20 +252,31 @@ export function Segmented<T extends string>({
         const next = values[0] as T | undefined;
         if (next !== undefined && next !== value) onChange(next);
       }}
-      variant="outline"
-      className={cn('w-full rounded-full bg-muted/70 p-1', className)}
+      variant="segmented"
       spacing={1}
+      className={cn('w-full', className)}
     >
-      {options.map((o) => (
-        <ToggleGroupItem
-          key={o.id}
-          value={o.id}
-          title={o.title}
-          className="h-8 min-w-0 flex-1 shrink truncate rounded-full border-transparent px-2 text-[13px] font-medium text-muted-foreground hover:text-foreground aria-pressed:border-primary/45 aria-pressed:bg-accent aria-pressed:font-semibold aria-pressed:text-accent-foreground aria-pressed:shadow-sm"
-        >
-          {o.label}
-        </ToggleGroupItem>
-      ))}
+      {options.map((o) => {
+        const hint = o.title ?? (typeof o.label === 'string' ? o.label : undefined);
+        const item = (
+          <ToggleGroupItem
+            key={o.id}
+            value={o.id}
+            className="basis-auto"
+            aria-label={typeof o.label === 'string' ? undefined : o.title}
+          >
+            <span className="truncate">{o.label}</span>
+          </ToggleGroupItem>
+        );
+        return hint ? (
+          <Tooltip key={o.id}>
+            <TooltipTrigger render={item} />
+            <TooltipContent>{hint}</TooltipContent>
+          </Tooltip>
+        ) : (
+          item
+        );
+      })}
     </ToggleGroup>
   );
 }
@@ -281,30 +294,34 @@ export function SwitchRow({
   disabled?: boolean;
   description?: string;
 }) {
+  const id = useId();
   return (
-    <label
-      className={cn(
-        'flex cursor-pointer items-center justify-between gap-3 py-1 text-sm font-medium',
-        disabled && 'cursor-not-allowed opacity-50',
-      )}
-    >
-      <span className="grid gap-0.5">
-        {label}
+    <Field orientation="horizontal" data-disabled={disabled} className="min-h-8">
+      <div className="min-w-0 flex-1">
+        <FieldLabel htmlFor={id} className="w-full cursor-pointer font-normal">
+          {label}
+        </FieldLabel>
         {description && (
-          <span className="text-xs font-normal text-muted-foreground">{description}</span>
+          <FieldDescription id={id + '-description'} className="mt-1 text-xs">
+            {description}
+          </FieldDescription>
         )}
-      </span>
+      </div>
       <Switch
+        id={id}
         aria-label={label}
+        aria-describedby={description ? id + '-description' : undefined}
         checked={checked}
         disabled={disabled}
-        onCheckedChange={(value) => onChange(value)}
+        onCheckedChange={onChange}
       />
-    </label>
+    </Field>
   );
 }
 
 /** Label on the left, control on the right (reference inspector style). */
+const propertyRow = 'grid min-h-8 grid-cols-[minmax(0,3fr)_minmax(0,5fr)] items-center gap-2';
+
 export function FieldRow({
   label,
   children,
@@ -315,16 +332,63 @@ export function FieldRow({
   className?: string;
 }) {
   return (
-    <div className={cn('flex min-h-9 items-center justify-between gap-3', className)}>
-      <span className="text-sm text-muted-foreground">{label}</span>
+    <Field orientation="horizontal" className={cn(propertyRow, className)}>
+      <FieldTitle className="min-w-0 font-normal">{label}</FieldTitle>
       <div className="flex min-w-0 items-center justify-end gap-2">{children}</div>
-    </div>
+    </Field>
+  );
+}
+
+/** Keep the output column aligned even as the value changes. */
+export function SliderRow({
+  label,
+  thumbLabel = label,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+  onCommit,
+  disabled,
+  format = String,
+  className,
+}: {
+  label: string;
+  thumbLabel?: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (value: number) => void;
+  onCommit?: (value: number) => void;
+  disabled?: boolean;
+  format?: (value: number) => string;
+  className?: string;
+}) {
+  return (
+    <FieldRow label={label} className={cn(disabled && 'opacity-50', className)}>
+      <Slider
+        thumbLabel={thumbLabel}
+        className="min-w-0 flex-1"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        onValueChange={(n) => onChange(n as number)}
+        onValueCommitted={(n) => onCommit?.(n as number)}
+      />
+      <output className="w-12 shrink-0 text-right font-mono text-xs tabular-nums">
+        {format(value)}
+      </output>
+    </FieldRow>
   );
 }
 
 /** Numeric input that commits on blur/Enter, so typing does not create one edit per keystroke. */
 export function NumberField({
   label,
+  displayLabel = label,
   value,
   onValue,
   min,
@@ -333,6 +397,7 @@ export function NumberField({
   suffix,
 }: {
   label: string;
+  displayLabel?: string;
   value: number;
   onValue: (n: number) => void;
   min?: number;
@@ -340,14 +405,19 @@ export function NumberField({
   step?: number;
   suffix?: string;
 }) {
+  const id = useId();
   const shown = String(Math.round(value * 1000) / 1000);
   const [draft, setDraft] = useState(shown);
   useEffect(() => setDraft(shown), [shown]);
   return (
-    <label className="grid gap-1.5">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <InputGroup className="h-9">
+    <Field orientation="horizontal" className={propertyRow}>
+      <FieldLabel htmlFor={id} className="font-normal">
+        {displayLabel}
+      </FieldLabel>
+      <InputGroup>
         <InputGroupInput
+          id={id}
+          className="font-mono tabular-nums"
           type="number"
           aria-label={label}
           value={draft}
@@ -370,7 +440,7 @@ export function NumberField({
           </InputGroupAddon>
         )}
       </InputGroup>
-    </label>
+    </Field>
   );
 }
 
@@ -380,7 +450,7 @@ export function Choice<T extends string>({
   value,
   options,
   onChange,
-  size = 'sm',
+  size = 'default',
   className,
   disabled,
 }: {
@@ -399,7 +469,11 @@ export function Choice<T extends string>({
       onValueChange={(v) => v !== null && onChange(v as T)}
       disabled={disabled}
     >
-      <SelectTrigger size={size} aria-label={label} className={cn('min-w-32', className)}>
+      <SelectTrigger
+        size={size}
+        aria-label={label}
+        className={cn('w-40 group-data-[orientation=horizontal]/field:w-full', className)}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -447,35 +521,30 @@ export function ColorPicker({
         render={
           <Button
             variant="outline"
-            size="sm"
             disabled={disabled}
             aria-label={`${label}: ${value}`}
-            className="gap-2 px-2"
+            className="w-full justify-start"
           />
         }
       >
         <span
           aria-hidden
-          className="size-5 rounded-full border border-black/10 shadow-inner"
+          className="size-4 rounded-sm border border-foreground/20"
           style={{ background: value }}
         />
         <span className="font-mono text-xs uppercase">{value}</span>
       </PopoverTrigger>
-      <PopoverContent className="grid w-60 gap-3" align="end">
+      <PopoverContent aria-label={label} className="grid w-60 gap-3 p-3" align="end">
         <ToggleGroup
           aria-label={label}
           value={[value.toLowerCase()]}
           onValueChange={(v) => v[0] && onChange(v[0] as string)}
-          className="grid grid-cols-6 gap-1.5"
+          variant="swatch"
+          spacing={2}
+          className="grid w-full grid-cols-6"
         >
           {SWATCHES.map((c) => (
-            <ToggleGroupItem
-              key={c}
-              value={c}
-              aria-label={c}
-              className="size-8 min-w-0 rounded-full border-2 border-transparent p-0 aria-pressed:border-ring aria-pressed:ring-2 aria-pressed:ring-ring/40"
-              style={{ background: c }}
-            />
+            <ToggleGroupItem key={c} value={c} aria-label={c} title={c} style={{ background: c }} />
           ))}
         </ToggleGroup>
         <div className="flex items-center gap-2">
@@ -487,16 +556,17 @@ export function ColorPicker({
               setHex(e.target.value);
               if (/^#[0-9a-f]{6}$/i.test(e.target.value)) onChange(e.target.value.toLowerCase());
             }}
-            className="h-8 font-mono text-xs"
+            onBlur={() => setHex(value)}
+            className="font-mono tabular-nums"
           />
-          <label className="relative grid size-8 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border">
+          <label className="relative grid size-8 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-md border border-input focus-within:ring-2 focus-within:ring-ring">
             <span className="sr-only">{label}: custom color</span>
             <span aria-hidden className="size-full" style={{ background: value }} />
             <input
               type="color"
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              className="absolute inset-0 cursor-pointer opacity-0"
+              className="absolute inset-0 size-full cursor-pointer opacity-0"
             />
           </label>
         </div>
@@ -516,6 +586,7 @@ export function TileGroup<T extends string>({
   onChange,
   className,
   itemClassName,
+  variant = 'tile',
 }: {
   label: string;
   value: T | null;
@@ -523,6 +594,7 @@ export function TileGroup<T extends string>({
   onChange: (value: T) => void;
   className?: string;
   itemClassName?: string;
+  variant?: 'tile' | 'swatch';
 }) {
   return (
     <ToggleGroup
@@ -532,32 +604,26 @@ export function TileGroup<T extends string>({
         const next = values[0] as T | undefined;
         if (next !== undefined && next !== value) onChange(next);
       }}
-      className={cn('grid w-full grid-cols-3 gap-1.5', className)}
+      variant={variant}
+      className={cn('grid w-full grid-cols-3', className)}
     >
       {options.map((o) => (
-        <ToggleGroupItem
-          key={o.id}
-          value={o.id}
-          aria-label={o.content ? o.label : undefined}
-          title={o.label}
-          style={o.style}
-          className={cn(
-            'h-auto min-h-14 flex-col gap-1 rounded-xl border-2 border-transparent bg-muted/50 p-1.5 text-xs text-foreground hover:bg-muted aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-accent-foreground',
-            itemClassName,
-          )}
-        >
-          {o.content ?? o.label}
-        </ToggleGroupItem>
+        <Tooltip key={o.id}>
+          <TooltipTrigger
+            render={
+              <ToggleGroupItem
+                value={o.id}
+                aria-label={o.label}
+                style={o.style}
+                className={itemClassName}
+              />
+            }
+          >
+            {o.content ?? o.label}
+          </TooltipTrigger>
+          <TooltipContent>{o.label}</TooltipContent>
+        </Tooltip>
       ))}
     </ToggleGroup>
-  );
-}
-
-export function SectionTitle({ children, badge }: { children: ReactNode; badge?: ReactNode }) {
-  return (
-    <h3 className="flex items-center gap-2 text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase">
-      {children}
-      {badge}
-    </h3>
   );
 }

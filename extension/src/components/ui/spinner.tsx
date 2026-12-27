@@ -1,12 +1,12 @@
 import { cn } from '@/src/lib/utils';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { Loading03Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon, Loading03Icon } from '@/src/components/app/icons';
 
 function Spinner({ className, ...props }: React.ComponentProps<'svg'>) {
   return (
     <HugeiconsIcon
       icon={Loading03Icon}
-      strokeWidth={2}
+      size={16}
+      strokeWidth={1.75}
       data-slot="spinner"
       role="status"
       aria-label="Loading"

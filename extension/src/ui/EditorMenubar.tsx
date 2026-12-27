@@ -15,8 +15,8 @@ import {
   MenubarTrigger,
 } from '@/src/components/ui/menubar';
 import type { ItemKind } from '../domain/segments';
-import { KIND_INFO } from './kinds';
-import { FONTS, useTheme, type FontChoice, type ThemeChoice } from './theme';
+import { addableKinds, KIND_INFO } from './kinds';
+import { useTheme, type ThemeChoice } from './theme';
 
 export type EditorPanel = 'style' | 'zoom' | 'segment' | 'crop' | 'clip' | 'camera' | 'help';
 export type MenuActions = {
@@ -25,6 +25,7 @@ export type MenuActions = {
   exportVideo: () => void;
   exportGif: () => void;
   presets: () => void;
+  commands: () => void;
   smartTrim: () => void;
   undo: () => void;
   redo: () => void;
@@ -53,15 +54,12 @@ export type MenuActions = {
 
 /** Desktop-style menubar for the editor (shadcn Menubar on Base UI). Mirrors the palette actions. */
 export function EditorMenubar({ actions: a }: { actions: MenuActions }) {
-  const { theme, setTheme, font, setFont } = useTheme();
-  const kinds = (Object.keys(KIND_INFO) as (ItemKind | 'crop')[]).filter(
-    (k) => a.hasCamera || k !== 'camera',
-  );
+  const { theme, setTheme } = useTheme();
   return (
-    <Menubar aria-label="Editor menu" className="h-9 border-none bg-transparent shadow-none">
+    <Menubar aria-label="Editor menu">
       <MenubarMenu>
         <MenubarTrigger>File</MenubarTrigger>
-        <MenubarContent className="w-60">
+        <MenubarContent regionLabel="File menu" className="w-60">
           <MenubarGroup>
             <MenubarItem onClick={a.library}>Library</MenubarItem>
             <MenubarItem onClick={a.newRecording}>New recording…</MenubarItem>
@@ -73,13 +71,11 @@ export function EditorMenubar({ actions: a }: { actions: MenuActions }) {
             </MenubarItem>
             <MenubarItem onClick={a.exportGif}>Export GIF…</MenubarItem>
           </MenubarGroup>
-          <MenubarSeparator />
-          <MenubarItem onClick={a.presets}>Style presets…</MenubarItem>
         </MenubarContent>
       </MenubarMenu>
       <MenubarMenu>
         <MenubarTrigger>Edit</MenubarTrigger>
-        <MenubarContent className="w-60">
+        <MenubarContent regionLabel="Edit menu" className="w-60">
           <MenubarGroup>
             <MenubarItem disabled={!a.canUndo} onClick={a.undo}>
               Undo <MenubarShortcut>Ctrl Z</MenubarShortcut>
@@ -103,12 +99,12 @@ export function EditorMenubar({ actions: a }: { actions: MenuActions }) {
       </MenubarMenu>
       <MenubarMenu>
         <MenubarTrigger>Insert</MenubarTrigger>
-        <MenubarContent className="w-52">
-          {kinds.map((kind) => {
+        <MenubarContent regionLabel="Insert menu" className="w-52">
+          {addableKinds(a.hasCamera).map((kind) => {
             const Icon = KIND_INFO[kind].icon;
             return (
               <MenubarItem key={kind} onClick={() => a.add(kind)}>
-                <Icon style={{ color: KIND_INFO[kind].color }} /> {KIND_INFO[kind].label}
+                <Icon /> {KIND_INFO[kind].label}
                 {kind === 'zoom' && <MenubarShortcut>A</MenubarShortcut>}
               </MenubarItem>
             );
@@ -117,10 +113,10 @@ export function EditorMenubar({ actions: a }: { actions: MenuActions }) {
       </MenubarMenu>
       <MenubarMenu>
         <MenubarTrigger>View</MenubarTrigger>
-        <MenubarContent className="w-60">
+        <MenubarContent regionLabel="View menu" className="w-60">
           <MenubarSub>
             <MenubarSubTrigger>Panel</MenubarSubTrigger>
-            <MenubarSubContent>
+            <MenubarSubContent regionLabel="Panel options">
               {(
                 [
                   ['style', 'Style'],
@@ -147,7 +143,7 @@ export function EditorMenubar({ actions: a }: { actions: MenuActions }) {
           <MenubarSeparator />
           <MenubarSub>
             <MenubarSubTrigger>Theme</MenubarSubTrigger>
-            <MenubarSubContent>
+            <MenubarSubContent regionLabel="Theme options">
               <MenubarRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeChoice)}>
                 <MenubarRadioItem value="light">Light</MenubarRadioItem>
                 <MenubarRadioItem value="dark">Dark</MenubarRadioItem>
@@ -155,23 +151,11 @@ export function EditorMenubar({ actions: a }: { actions: MenuActions }) {
               </MenubarRadioGroup>
             </MenubarSubContent>
           </MenubarSub>
-          <MenubarSub>
-            <MenubarSubTrigger>Font</MenubarSubTrigger>
-            <MenubarSubContent>
-              <MenubarRadioGroup value={font} onValueChange={(v) => setFont(v as FontChoice)}>
-                {FONTS.map((f) => (
-                  <MenubarRadioItem key={f.id} value={f.id}>
-                    {f.label}
-                  </MenubarRadioItem>
-                ))}
-              </MenubarRadioGroup>
-            </MenubarSubContent>
-          </MenubarSub>
         </MenubarContent>
       </MenubarMenu>
       <MenubarMenu>
         <MenubarTrigger>Playback</MenubarTrigger>
-        <MenubarContent className="w-52">
+        <MenubarContent regionLabel="Playback menu" className="w-52">
           <MenubarItem onClick={a.togglePlay}>
             {a.playing ? 'Pause' : 'Play'} <MenubarShortcut>Space</MenubarShortcut>
           </MenubarItem>
@@ -183,7 +167,7 @@ export function EditorMenubar({ actions: a }: { actions: MenuActions }) {
           </MenubarCheckboxItem>
           <MenubarSub>
             <MenubarSubTrigger>Speed</MenubarSubTrigger>
-            <MenubarSubContent>
+            <MenubarSubContent regionLabel="Speed options">
               <MenubarRadioGroup value={String(a.rate)} onValueChange={(v) => a.setRate(Number(v))}>
                 {[0.5, 1, 1.5, 2].map((r) => (
                   <MenubarRadioItem key={r} value={String(r)}>
@@ -197,14 +181,18 @@ export function EditorMenubar({ actions: a }: { actions: MenuActions }) {
       </MenubarMenu>
       <MenubarMenu>
         <MenubarTrigger>Tools</MenubarTrigger>
-        <MenubarContent className="w-56">
+        <MenubarContent regionLabel="Tools menu" className="w-56">
+          <MenubarItem onClick={a.commands}>
+            Commands… <MenubarShortcut>Ctrl K</MenubarShortcut>
+          </MenubarItem>
+          <MenubarSeparator />
           <MenubarItem onClick={a.smartTrim}>Smart trim…</MenubarItem>
           <MenubarItem onClick={a.presets}>Style presets…</MenubarItem>
         </MenubarContent>
       </MenubarMenu>
       <MenubarMenu>
         <MenubarTrigger>Help</MenubarTrigger>
-        <MenubarContent className="w-52">
+        <MenubarContent regionLabel="Help menu" className="w-52">
           <MenubarItem onClick={() => a.panel('help')}>Keyboard shortcuts</MenubarItem>
         </MenubarContent>
       </MenubarMenu>
